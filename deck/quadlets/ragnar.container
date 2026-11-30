@@ -1,0 +1,35 @@
+# Runar-Deck: Ragnar, headless, in rootful podman on SteamOS.
+# Installed to /etc/containers/systemd/ragnar.container (survives SteamOS updates).
+# Build the image first, from the repo root:
+#   sudo podman build -t localhost/ragnar:deck -f Dockerfile .
+# then: sudo systemctl daemon-reload && sudo systemctl start ragnar
+
+[Unit]
+Description=Ragnar (Runar-Deck, headless)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=localhost/ragnar:deck
+ContainerName=ragnar
+Network=host
+AddCapability=NET_ADMIN NET_RAW
+Environment=RAGNAR_HEADLESS=1 RAGNAR_WEB_PORT=8000 TZ=Europe/London
+
+Volume=/home/deck/runar-deck/ragnar/data:/opt/ragnar/data
+Volume=/home/deck/runar-deck/ragnar/config:/opt/ragnar/config
+Volume=/home/deck/runar-deck/ragnar/certs:/opt/ragnar/certs
+# deck/ from the fork, read-only: enforced config + entrypoint wrapper
+Volume=/home/deck/runar-deck/src/deck:/opt/deck:ro
+
+# Wrap the upstream entrypoint; the image's CMD (python3 headlessRagnar.py) is kept.
+PodmanArgs=--entrypoint=/opt/deck/bin/ragnar-entry.sh
+Exec=python3 headlessRagnar.py
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+{
+  "_comment": "Applied over config/shared_config.json on every container start (deck/bin/ragnar-entry.sh). Keys starting with _ are ignored.",
+
+  "web_bind_interface": "lo",
+
+  "wifi_default_interface": "wlan0",
+  "wifi_allowed_scan_interfaces": ["wlan0"],
+  "wifi_multi_scan_max_interfaces": 1,
+  "wifi_external_interface_hint": "",
+
+  "wifi_auto_ap_fallback": false,
+  "wardriving_enabled": false
+}
