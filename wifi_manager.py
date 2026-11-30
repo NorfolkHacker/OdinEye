@@ -1049,8 +1049,17 @@ class WiFiManager:
         self._endless_loop_start_ap_mode()
         return False
 
-    def _endless_loop_start_ap_mode(self):
+    def _auto_ap_fallback_disabled(self):
+        """True when the user turned off the automatic hotspot fallback."""
+        return not self.shared_data.config.get('wifi_auto_ap_fallback', True)
+
+    def _endless_loop_start_ap_mode(self, requested=False):
         """Start AP mode as part of endless loop.
+
+        *requested* is True when the user asked for the AP (web UI). Otherwise
+        this is the automatic fallback, which ``wifi_auto_ap_fallback: false``
+        turns off: setting up the AP flushes the interface's addresses, which
+        on a host that is online without internet access cuts it off its LAN.
 
         Skipped for the two modes that own the radio themselves:
 
@@ -1064,6 +1073,10 @@ class WiFiManager:
         WiFi search itself is NOT suppressed by either — the box should keep
         trying to rejoin a known network. Only the AP fallback is skipped.
         """
+        if not requested and self._auto_ap_fallback_disabled():
+            self.logger.info("Endless Loop: AP mode skipped — wifi_auto_ap_fallback is off")
+            return
+
         if self.shared_data.config.get('wardriving_enabled', False):
             self.logger.info("Endless Loop: AP mode skipped — wardriving is enabled")
             return
@@ -1216,6 +1229,11 @@ class WiFiManager:
         # If ALL 5 validations failed, disconnect and start endless loop
         if validation_failures == self.wifi_validation_retries:
             self.consecutive_validation_cycles_failed += 1
+            if self._auto_ap_fallback_disabled():
+                # Nothing to switch to, so dropping Wi-Fi would only take the box offline.
+                self.logger.warning(f"Endless Loop: All {self.wifi_validation_retries} WiFi validations failed;"
+                                    " staying connected (wifi_auto_ap_fallback is off)")
+                return
             self.logger.warning(f"Endless Loop: All {self.wifi_validation_retries} WiFi validations failed! Switching to AP mode")
             self.wifi_connected = False
             self.shared_data.wifi_connected = False
@@ -2960,7 +2978,7 @@ class WiFiManager:
         # Start AP mode (endless loop will handle timeout management)
         if self.endless_loop_active:
             # Use endless loop AP mode
-            self._endless_loop_start_ap_mode()
+            self._endless_loop_start_ap_mode(requested=True)
             # Report what actually happened: the loop used to answer True even
             # when hostapd never came up.
             if self.ap_mode_active or self.shared_data.config.get('wardriving_enabled', False) \
