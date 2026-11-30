@@ -1,0 +1,8 @@
+# Runar-Deck: start pwnagotchi when the monitor-mode adapter is plugged in.
+# Installed to /etc/udev/rules.d/. On unplug, bettercap loses mon0, the container
+# exits, and the restart finds no adapter and stops cleanly.
+#
+# Only the listed adapters trigger it, so a USB Wi-Fi stick used for internet
+# doesn't wake pwnagotchi. Add more with: lsusb  ->  ID vvvv:pppp
+# The AC1L: Realtek RTL88x2BU, rtw88_8822bu (monitor + injection tested 2026-11-29)
+ACTION=="add", SUBSYSTEM=="net", KERNEL!="mon*", ATTRS{idVendor}=="0bda", ATTRS{idProduct}=="b812", TAG+="systemd", ENV{SYSTEMD_WANTS}+="pwnagotchi.service"

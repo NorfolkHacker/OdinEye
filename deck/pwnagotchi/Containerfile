@@ -1,0 +1,67 @@
+# Runar-Deck: Pwnagotchi + bettercap, headless, for rootful podman on SteamOS.
+#
+# Build (from the repo root):
+#   sudo podman build -t localhost/pwnagotchi:deck deck/pwnagotchi
+#
+# Reproduces what Ragnar's scripts/install_pwnagotchi.sh does, minus everything
+# that assumes a Pi running systemd and the Ragnar<->Pwnagotchi swap. Its runtime
+# fixes are applied by patch_pwnagotchi.py, which fails the build if upstream
+# code has moved instead of silently skipping a patch.
+
+ARG BETTERCAP_REF=16a9918685025642a9920aee9c8f1fd48f40cd32
+ARG PWN_REF=d32dbbc4875f6f2648edc1c51fe7937bb3666bf7
+
+# ── bettercap (jayofelony fork, pcapng branch: what pwnagotchi images ship) ──
+FROM golang:1.25-bookworm AS bettercap
+ARG BETTERCAP_REF
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libpcap-dev libusb-1.0-0-dev libnetfilter-queue-dev \
+    && rm -rf /var/lib/apt/lists/*
+RUN git clone https://github.com/jayofelony/bettercap.git /src \
+    && cd /src && git checkout "$BETTERCAP_REF" \
+    && make build
+
+# ── runtime ─────────────────────────────────────────────────────────────────
+FROM python:3.11-slim-bookworm
+ARG PWN_REF
+ENV DEBIAN_FRONTEND=noninteractive PIP_NO_CACHE_DIR=1 PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git iw iproute2 procps curl openssh-client \
+        libpcap0.8 libusb-1.0-0 libnetfilter-queue1 \
+        hcxtools fonts-dejavu-core \
+        gcc libc6-dev libcap-dev libdbus-1-dev libglib2.0-dev pkg-config meson \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=bettercap /src/bettercap /usr/local/bin/bettercap
+
+RUN git clone https://github.com/PierreGode/pwnagotchiworking.git /opt/pwnagotchi \
+    && cd /opt/pwnagotchi && git checkout "$PWN_REF"
+
+# --no-deps + an explicit list, as upstream's installer does: the declared deps
+# include Pi-only packages (gpiozero, spidev, rpi_hardware_pwm, inky, ...) that a
+# headless x86 box neither needs nor can build. python-prctl and Pillow are
+# imported but not declared. websockets<14 keeps Basic Auth in the ws:// URL.
+RUN pip install --no-deps -e /opt/pwnagotchi \
+    && pip install \
+        PyYAML dbus-python file-read-backwards flask flask-cors flask-wtf \
+        pycryptodome python-dateutil requests scapy setuptools tomlkit toml \
+        tweepy "websockets<14" python-prctl Pillow pydrive2 \
+    && pip install --no-deps rpi-lgpio smbus2 \
+    && apt-get purge -y gcc libc6-dev meson && apt-get autoremove -y
+
+COPY pillow_compat.py /usr/local/lib/python3.11/site-packages/pillow_compat.py
+COPY patch_pwnagotchi.py /tmp/patch_pwnagotchi.py
+RUN python3 /tmp/patch_pwnagotchi.py /opt/pwnagotchi \
+    && find /opt/pwnagotchi -name __pycache__ -prune -exec rm -rf {} + \
+    && python3 -c "import pwnagotchi.cli, pydrive2, prctl" \
+    && printf '#!/bin/sh\nexit 0\n' > /usr/local/bin/pwngrid && chmod 755 /usr/local/bin/pwngrid
+
+COPY deck-pwnagotchi.cap /usr/local/share/bettercap/caplets/deck-pwnagotchi.cap
+COPY config.toml /opt/deck/config.toml
+COPY monstart monstop entrypoint.sh /usr/local/bin/
+
+# /etc/pwnagotchi holds config, keys, handshakes and logs: mount it.
+VOLUME ["/etc/pwnagotchi"]
+WORKDIR /opt/pwnagotchi
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

@@ -1,0 +1,15 @@
+# Runar-Deck bettercap caplet for pwnagotchi.
+# Same as jayofelony/caplets pwnagotchi-auto.cap except the REST API listens on
+# 127.0.0.1 only: the container shares the Deck's network, and the stock caplet
+# binds 0.0.0.0 with a published password, which would let anyone on the same
+# Wi-Fi drive bettercap.
+
+set events.stream.output /etc/pwnagotchi/log/bettercap-session.log
+
+set api.rest.address 127.0.0.1
+set api.rest.port 8081
+set api.rest.username pwnagotchi
+set api.rest.password pwnagotchi
+set api.rest.websocket true
+
+api.rest on

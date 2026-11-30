@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Remove mon0 and hand the USB adapter back in managed mode.
+STA_IF="$(cat /run/runar/sta_if 2>/dev/null || true)"
+MON_IF="${MON_IF:-mon0}"
+
+if ip link show "$MON_IF" >/dev/null 2>&1; then
+    ip link set "$MON_IF" down 2>/dev/null || true
+    iw dev "$MON_IF" del 2>/dev/null || true
+fi
+[ -n "$STA_IF" ] && ip link set "$STA_IF" up 2>/dev/null || true
+echo "[monstop] $MON_IF removed"
+exit 0

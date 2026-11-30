@@ -1,0 +1,67 @@
+# Runar-Deck pwnagotchi config. Copied to /etc/pwnagotchi/config.toml on every
+# container start, so edits there are lost: put your own settings in
+# /etc/pwnagotchi/conf.d/*.toml (on the Deck: ~/runar-deck/pwnagotchi/conf.d/),
+# which pwnagotchi merges over this file.
+#
+# Scope: deauth/associate stay OFF unless main.allowlist lists what you are
+# allowed to test. Example conf.d/scope.toml:
+#   [main]
+#   allowlist = ["MyLabAP", "aa:bb:cc:dd:ee:ff"]
+#   [personality]
+#   deauth = true
+#   associate = true
+
+[main]
+name = "runar"
+iface = "mon0"
+mon_start_cmd = "/usr/local/bin/monstart"
+mon_stop_cmd = "/usr/local/bin/monstop"
+confd = "/etc/pwnagotchi/conf.d/"
+custom_plugins = "/etc/pwnagotchi/custom_plugins/"
+custom_plugin_repos = []
+whitelist = []
+allowlist = []
+
+[main.plugins.grid]
+enabled = false
+
+[main.plugins.auto-update]
+enabled = false
+
+[main.plugins.auto_backup]
+enabled = false
+
+[main.plugins.fix_services]
+enabled = false
+
+[personality]
+advertise = false
+deauth = false
+associate = false
+# 2.4 GHz + non-DFS 5 GHz (as Ragnar's installer sets)
+channels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 36, 40, 44, 48, 149, 153, 157, 161, 165]
+
+[ui.display]
+enabled = false
+
+[ui.web]
+enabled = true
+address = "127.0.0.1"
+port = 8080
+auth = false
+
+[ui.font]
+name = "DejaVuSansMono"
+
+[bettercap]
+handshakes = "/etc/pwnagotchi/handshakes"
+
+# tmpfs/zram mounts need a real init; the container writes straight to the volume
+[fs.memory]
+enabled = false
+
+[fs.memory.mounts.log]
+enabled = false
+
+[fs.memory.mounts.data]
+enabled = false

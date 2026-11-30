@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Create mon0 on the USB adapter. Station interface comes from /run/runar/sta_if,
+# written by entrypoint.sh. Idempotent: a stale mon0 is recreated.
+set -euo pipefail
+STA_IF="$(cat /run/runar/sta_if)"
+MON_IF="${MON_IF:-mon0}"
+
+if ip link show "$MON_IF" >/dev/null 2>&1; then
+    ip link set "$MON_IF" down 2>/dev/null || true
+    iw dev "$MON_IF" del 2>/dev/null || true
+fi
+
+# The station vif stays down while mon0 is up: rtw88 USB copes better with a
+# single active vif, and nothing else should be using the adapter.
+ip link set "$STA_IF" down 2>/dev/null || true
+iw dev "$STA_IF" interface add "$MON_IF" type monitor
+ip link set "$MON_IF" up
+echo "[monstart] $MON_IF up on $STA_IF"

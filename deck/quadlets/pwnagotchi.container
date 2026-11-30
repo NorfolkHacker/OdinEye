@@ -1,0 +1,26 @@
+# Runar-Deck: pwnagotchi + bettercap on the USB Wi-Fi adapter.
+# Installed to /etc/containers/systemd/pwnagotchi.container.
+# Build the image first, from the repo root:
+#   sudo podman build -t localhost/pwnagotchi:deck deck/pwnagotchi
+#
+# Not enabled at boot: started when the adapter is plugged in (udev rule, Phase 2)
+# or by hand: sudo systemctl start pwnagotchi
+
+[Unit]
+Description=Pwnagotchi (Runar-Deck, USB adapter)
+
+[Container]
+Image=localhost/pwnagotchi:deck
+ContainerName=pwnagotchi
+Network=host
+# Narrow to NET_ADMIN/NET_RAW + devices once it is proven to work (PLAN §4).
+PodmanArgs=--privileged
+# Optional: pin the adapter instead of auto-detecting the first USB Wi-Fi device.
+# Environment=PWN_STA_IF=wlan1
+Volume=/home/deck/runar-deck/pwnagotchi:/etc/pwnagotchi
+
+[Service]
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=300
+TimeoutStopSec=30
