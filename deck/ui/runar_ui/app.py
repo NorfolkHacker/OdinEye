@@ -23,6 +23,7 @@ MENU_DASHBOARD = "Open Ragnar dashboard"
 MENU_RESTART_PWN = "Restart pwnagotchi"
 MENU_QUIT = "Quit"
 STOP_GRACE_SECONDS = 5.0
+DRAIN_SECONDS = 3.0
 SCOPE_NOT_RUNNING = "scope check not running"
 SCOPE_REPAUSE_SECONDS = 15.0
 
@@ -37,22 +38,42 @@ def open_url_default(url: str) -> bool:
 
 def shutdown_workers(executor, stop_executor, stop_futures, grace=STOP_GRACE_SECONDS):
     """On quit: drop queued actions at once, give a running emergency stop up to
-    `grace` seconds to finish, then leave (both workers are daemon threads)."""
+    `grace` seconds to finish, then leave (both workers are daemon threads).
+    The action executor may already be shut down (drain_actions): shutdown() on a
+    closed executor is a no-op."""
     executor.shutdown(wait=False, cancel_futures=True)
     if stop_futures:
         wait(stop_futures, timeout=grace)
     stop_executor.shutdown(wait=False)
 
 
+def drain_actions(app, timeout=DRAIN_SECONDS):
+    """On quit, before the quit pause: drop queued actions, then give the one in
+    flight (maybe a resume) up to `timeout` seconds, so the pause lands after it."""
+    app.executor.shutdown(wait=False, cancel_futures=True)
+    if app._pending:
+        wait(app._pending, timeout=timeout)
+
+
 def quit_pause(app):
-    """On quit Ragnar never keeps running unattended: one quick pause (about 3 s max)
-    if Ragnar was seen running this session. Returns its result, or None if skipped."""
-    if not app.ragnar_seen_running:
+    """On quit Ragnar never keeps running unattended: one quick pause (worst case
+    about 5 s: connect 2 + read 3) if Ragnar may be running, i.e. it was seen running
+    or a resume was sent this session. Returns its result, or None if skipped."""
+    if not app.ragnar_maybe_running:
         return None
     try:
         return app.ragnar.pause_quick()
     except Exception as e:  # noqa: BLE001 - quitting must not crash
         return ActionResult(False, f"{type(e).__name__}: {e}")
+
+
+def install_signal_handlers(app):
+    """SIGTERM (systemd, kill) and SIGHUP (the Desktop Mode terminal closed) end the
+    loop, so main()'s finally still drains actions and pauses Ragnar."""
+    def stop(*_):
+        app.running = False
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, stop)
 
 
 class App:
@@ -82,7 +103,7 @@ class App:
         self._battery = None
         self._battery_at = None
         self.scope_poller = scope_poller
-        self.ragnar_seen_running = False
+        self.ragnar_maybe_running = False  # seen running, or a resume was sent: quit pauses it
         self._scope_paused_at = None  # monotonic time of the last out-of-scope pause; None = armed
 
     @property
@@ -124,16 +145,27 @@ class App:
     def stop_running(self) -> bool:
         return any(not f.done() for f in self.stop_futures) or self.actions.stops_running > 0
 
+    def reapply_stop(self, epoch):
+        """A stop restored at start-up: run its steps again (Ragnar or pwnagotchi may
+        have been started meanwhile). Results stay off the banner; "Resume all" is
+        refused until they finish."""
+        self.stop_futures.append(self.stop_executor.submit(self.actions.run_stop_steps, epoch, False))
+
     def _scope_guard(self, now, r_running):
         """Pause Ragnar whenever it is seen running out of scope (left the network, or
-        started from Ragnar's own dashboard). Re-arms once Ragnar is seen paused or the
-        Deck is back in scope; retries every SCOPE_REPAUSE_SECONDS while it still runs."""
-        if not r_running or self.scope(now).in_scope:
+        started from Ragnar's own dashboard), or at all while the emergency stop is
+        latched. Re-arms once Ragnar is seen paused (or, not stopped, the Deck is back in
+        scope); retries every SCOPE_REPAUSE_SECONDS while it still runs."""
+        stopped = self.actions.stopped
+        if not r_running or (not stopped and self.scope(now).in_scope):
             self._scope_paused_at = None
             return
         if self._scope_paused_at is None or now - self._scope_paused_at >= SCOPE_REPAUSE_SECONDS:
             self._scope_paused_at = now
-            self._submit(self.actions.scope_pause)
+            if stopped:  # the stop banner tells the story: results discarded, no toast
+                self.executor.submit(self.actions.scope_pause)
+            else:
+                self._submit(self.actions.scope_pause)
 
     # ---- input --------------------------------------------------------
     def handle(self, intent, now):
@@ -165,6 +197,8 @@ class App:
                 if not sc.in_scope:
                     self._toast(f"Out of scope: {sc.reason}", False, now)
                     return
+            if not running:
+                self.ragnar_maybe_running = True
             self._submit(self.actions.toggle_ragnar, running)
         elif intent is Intent.TOGGLE_PWN:
             d = self.pwn_poller.latest().data
@@ -188,6 +222,8 @@ class App:
                     self._toast(STOP_RUNNING_MSG, False, now)
                 elif self.actions.stopped:  # re-check: never resume something that is not stopped
                     sc = self.scope(now)
+                    if sc.in_scope:
+                        self.ragnar_maybe_running = True
                     self._submit(self.actions.resume_all, sc.in_scope, sc.reason)
             elif choice == MENU_DASHBOARD:
                 ok = self.open_url(self.cfg.dashboard_url)
@@ -221,7 +257,7 @@ class App:
         p_alive = self._fresh(ps, now) is not Freshness.OFFLINE
         r_running = bool(r_alive and rs.data is not None and rs.data.automation_enabled)
         if r_running:
-            self.ragnar_seen_running = True
+            self.ragnar_maybe_running = True
         self._scope_guard(now, r_running)
         active = r_running or (p_alive and ps.data is not None and bool(ps.data.recon_running))
         self.inhibitor.set(active)
@@ -294,14 +330,16 @@ def main():
     executor = DaemonExecutor("runar-action")
     stop_executor = DaemonExecutor("runar-stop")
     actions = Actions(ragnar, pwn, EstopFlag(cfg.estop_flag))
-    actions.restore()  # a stop survives a UI restart or reboot
+    restored = actions.restore()  # a stop survives a UI restart or reboot
     spoll = Poller(ScopeClient(cfg).fetch, cfg.scope_interval, name="scope-poll")
     app = App(cfg, ragnar, rpoll, ppoll, actions, inhibitor, executor, stop_executor, scope_poller=spoll)
+    if restored is not None:
+        app.reapply_stop(restored)
     mapper = InputMapper(cfg.hold_seconds)
     assets = Assets(SpriteBank())
 
     atexit.register(inhibitor.close)
-    signal.signal(signal.SIGTERM, lambda *_: setattr(app, "running", False))
+    install_signal_handlers(app)
 
     pads = []
 
@@ -338,6 +376,7 @@ def main():
             clock.tick(cfg.fps)
     finally:
         pygame.quit()  # close the window first; the rest may take a few seconds
+        drain_actions(app)  # an in-flight resume lands before the quit pause
         quit_pause(app)
         rpoll.stop()
         ppoll.stop()

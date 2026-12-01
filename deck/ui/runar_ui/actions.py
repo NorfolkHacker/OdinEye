@@ -9,6 +9,7 @@ thread and everything else on the action thread. `stopped`, `stop_report`,
 stop bumps `epoch` so a resume that was already in flight can tell that a newer
 stop landed and back off."""
 import threading
+from typing import Optional
 
 from .snapshot import ActionResult
 
@@ -86,30 +87,35 @@ class Actions:
             self.stops_running += 1
             return self.epoch
 
-    def restore(self) -> bool:
-        """At start-up: latch STOPPED again if the flag survived (UI restart, reboot)."""
+    def restore(self) -> Optional[int]:
+        """At start-up: latch STOPPED again if the flag survived (UI restart, reboot).
+        Returns the stop epoch, or None if there is no flag. The caller must re-apply
+        the stop steps for that epoch (run_stop_steps(epoch, False)): until they
+        finish, stops_running refuses "Resume all"."""
         if not (self.flag and self.flag.exists()):
-            return False
+            return None
         with self._lock:
             self.stopped = True
             self.since = self.flag.since() or "unknown"
             self.stop_report = []
             self.epoch += 1
-        return True
+            self.stops_running += 1
+            return self.epoch
 
     def report(self) -> list:
         with self._lock:
             return list(self.stop_report)
 
-    def run_stop_steps(self, epoch=None):
+    def run_stop_steps(self, epoch=None, report=True):
         """Run EVERY stop step even if earlier ones fail. Writes the banner report
-        only while `epoch` is still the latest stop."""
+        only while `epoch` is still the latest stop, and only if `report` (a stop
+        restored at start-up keeps its "STILL ACTIVE (since ...)" banner)."""
         results = []
         try:
             for label, target, method in _STOP_STEPS:
                 res = _call(getattr(self._targets[target], method))
                 with self._lock:
-                    if epoch is None or epoch == self.epoch:
+                    if report and (epoch is None or epoch == self.epoch):
                         self.stop_report = self.stop_report + [(label, res)]
                 results.append(res)
         finally:

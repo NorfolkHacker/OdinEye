@@ -77,3 +77,9 @@ def test_shutdown_workers_wait_is_bounded():
     t0 = time.monotonic()
     shutdown_workers(action, stop, [f], grace=0.3)
     assert 0.25 < time.monotonic() - t0 < 1.5
+
+
+def test_shutdown_workers_tolerates_an_already_shut_down_action_executor():
+    action, stop = DaemonExecutor("t-a"), DaemonExecutor("t-s")
+    action.shutdown(wait=False, cancel_futures=True)
+    shutdown_workers(action, stop, [], grace=0.1)  # no error

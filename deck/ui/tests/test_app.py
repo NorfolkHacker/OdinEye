@@ -97,10 +97,11 @@ def test_emergency_stop_then_resume_from_menu():
     assert rag.calls == ["pause", "pause"] and pwn.calls == ["recon_off", "stop_service", "recon_off"]
     vm = app.view_model(100.0)
     assert vm.stopped and len(vm.stop_report) == 3
-    app.update(100.0)
+    app.update(100.0)  # the poll still shows Ragnar running: the stopped guard pauses it, quietly
     assert app.toasts == []  # e-stop results live in the banner, not in toasts
+    assert rag.calls == ["pause", "pause", "pause"]
     app.handle(Intent.TOGGLE_RAGNAR, 100.0)  # blocked
-    assert rag.calls == ["pause", "pause"]
+    assert rag.calls == ["pause", "pause", "pause"]
     app.handle(Intent.MENU, 100.0)
     assert app.menu_items()[0] == MENU_RESUME
     app.handle(Intent.TOGGLE_RAGNAR, 100.0)  # A = select "Resume all"

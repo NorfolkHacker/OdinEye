@@ -78,21 +78,37 @@ def test_resume_out_of_scope_keeps_ragnar_paused():
     assert not a.stopped
 
 
-def test_restore_from_flag(tmp_path):
+def test_restore_from_flag_returns_an_epoch_with_steps_pending(tmp_path):
     f = EstopFlag(str(tmp_path / "estop"))
     f.write()
     rag, pwn = Rec(), Rec()
     a = Actions(rag, pwn, f)
-    assert a.restore() is True
-    assert a.stopped and a.since and a.report() == [] and a.stops_running == 0
+    epoch = a.restore()
+    assert epoch == a.epoch == 1
+    assert a.stopped and a.since and a.report() == [] and a.stops_running == 1
+    assert a.resume_all() == [ActionResult(False, STOP_RUNNING_MSG)]  # steps not re-applied yet
+    a.run_stop_steps(epoch, False)
+    assert rag.calls == ["pause"] and pwn.calls == ["recon_off", "stop_service"]
+    assert a.report() == [] and a.stops_running == 0  # banner keeps STILL ACTIVE (since ...)
     a.resume_all()
     assert not a.stopped and a.since is None and not f.exists()
 
 
 def test_restore_without_flag(tmp_path):
     a = Actions(Rec(), Rec(), EstopFlag(str(tmp_path / "estop")))
-    assert a.restore() is False and not a.stopped
-    assert Actions(Rec(), Rec()).restore() is False
+    assert a.restore() is None and not a.stopped and a.stops_running == 0
+    assert Actions(Rec(), Rec()).restore() is None
+
+
+def test_run_stop_steps_report_flag():
+    a = Actions(Rec(), Rec())
+    e = a.latch()
+    a.run_stop_steps(e, False)
+    assert a.report() == [] and a.stops_running == 0
+    e = a.latch()
+    a.run_stop_steps(e)  # default: report=True
+    assert [lbl for lbl, _ in a.report()] == ["Ragnar orchestrator stop", "bettercap wifi.recon off",
+                                              "stop pwnagotchi.service"]
 
 
 def test_scope_pause_works_even_when_stopped():
