@@ -147,7 +147,9 @@ def test_sweep_reapplies_stop_only_while_that_stop_is_latched():
     e = a.latch()
     a.sweep(e)
     assert rag.calls == ["pause"] and pwn.calls == ["recon_off"]
+    a.run_stop_steps(e)
     a.resume_all()
+    assert not a.stopped
     rag.calls.clear()
     pwn.calls.clear()
     assert a.sweep(e) == []  # resumed since: do nothing
