@@ -261,6 +261,8 @@ def main():
         while app.running:
             now = time.monotonic()
             for ev in pygame.event.get():
+                if ev.type in (pygame.CONTROLLERDEVICEREMOVED, pygame.WINDOWFOCUSLOST):
+                    mapper.reset()  # the Select release may never arrive
                 if ev.type in (pygame.CONTROLLERDEVICEADDED, pygame.CONTROLLERDEVICEREMOVED):
                     refresh_pads()
                     continue

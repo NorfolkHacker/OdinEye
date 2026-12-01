@@ -1,3 +1,5 @@
+import pytest
+
 from runar_ui.battery import read_battery
 from runar_ui.config import PALETTE, Config, load
 from runar_ui.freshness import Freshness, freshness
@@ -26,6 +28,19 @@ def test_config_env_overrides():
     assert c.pwn_url.endswith(":18080")
     assert c.bettercap_url.endswith(":18081")
     assert c.pwn_dir == "/tmp/pwn"
+
+
+@pytest.mark.parametrize("url", ["http://localhost:18000", "http://[::1]:18000", "http://127.0.0.1"])
+def test_config_accepts_loopback_overrides(url):
+    assert load({"RUNAR_RAGNAR_URL": url}).ragnar_url == url
+
+
+@pytest.mark.parametrize("var", ["RUNAR_RAGNAR_URL", "RUNAR_PWN_URL", "RUNAR_BETTERCAP_URL"])
+@pytest.mark.parametrize("url", ["http://192.168.1.5:8000", "http://example.com", "http://127.0.0.1.evil.com:80",
+                                 "http://0.0.0.0:8000", "not a url"])
+def test_config_rejects_non_loopback_overrides(var, url):
+    with pytest.raises(ValueError, match=var):
+        load({var: url})
 
 
 def test_palette_exact():

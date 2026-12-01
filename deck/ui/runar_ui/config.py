@@ -1,6 +1,9 @@
 """Endpoints, paths, timings and palette. Env vars override for the dev fakes."""
 import os
 from dataclasses import dataclass, replace
+from urllib.parse import urlparse
+
+LOOPBACK_HOSTS = ("127.0.0.1", "::1", "localhost")
 
 PALETTE = {
     "bg": (0x0C, 0x0A, 0x1D),
@@ -48,6 +51,15 @@ _ENV = {
 def load(env=None) -> Config:
     env = os.environ if env is None else env
     overrides = {field: env[name] for name, field in _ENV.items() if env.get(name)}
+    for name, field in _ENV.items():
+        if field.endswith("_url") and field in overrides:
+            try:
+                host = urlparse(overrides[field]).hostname
+            except ValueError:
+                host = None
+            if host not in LOOPBACK_HOSTS:
+                raise ValueError(f"{name}={overrides[field]!r}: only loopback hosts "
+                                 f"({', '.join(LOOPBACK_HOSTS)}) are allowed")
     cfg = replace(Config(), **overrides)
     if "ragnar_url" in overrides:
         cfg = replace(cfg, dashboard_url=overrides["ragnar_url"])

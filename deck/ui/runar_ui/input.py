@@ -83,6 +83,13 @@ class InputMapper:
         self._select_since = None
         self._fired = False
 
+    def reset(self) -> None:
+        """Forget a Select hold whose release we may never see (pad removed,
+        window lost focus), so a stale hold cannot fire EMERGENCY_STOP later
+        and the ring does not stay stuck."""
+        self._select_since = None
+        self._fired = False
+
     def feed(self, kind: str, button: Button, now: float):
         if button is Button.SELECT:
             if kind == "down" and self._select_since is None:
