@@ -96,6 +96,40 @@ def scope_label(pwn):
     return f"PWN SCOPED: {len(pwn.allowlist)} targets", P["purple"]
 
 
+HINT_MAX = 55
+
+
+def ragnar_scope_label(scope):
+    if scope is None:
+        return "RAGNAR OUT OF SCOPE (no check)", P["red"]
+    if scope.file_state == "missing":
+        return "SCOPE FILE MISSING", P["red"]
+    if scope.file_state == "broken":
+        return "SCOPE FILE BROKEN", P["red"]
+    if scope.in_scope:
+        return f"RAGNAR IN SCOPE: {scope.matched}", P["green"]
+    return f"RAGNAR OUT OF SCOPE ({scope.ssid or 'no Wi-Fi'})", P["red"]
+
+
+def ragnar_scope_hint(scope):
+    if scope is None or scope.in_scope:
+        return None
+    if scope.file_state in ("missing", "broken"):
+        return "edit ~/runar-deck/scope.json (Desktop Mode)"
+    hint = f"scope: {scope.reason}"
+    return hint if len(hint) <= HINT_MAX else hint[:HINT_MAX - 3] + "..."
+
+
+def since_text(since):
+    return "since " + since[:16].replace("T", " ")
+
+
+def stopped_title(vm):
+    if vm.stop_since and not vm.stop_report:
+        return "EMERGENCY STOP: STILL ACTIVE"
+    return "EMERGENCY STOP: ALL STOPPED"
+
+
 def fresh_note(surf, assets, rect, fresh, error, age, offline_default):
     pos = (rect.x + 24, rect.bottom - 40)
     if fresh is Freshness.STALE:
@@ -141,6 +175,9 @@ def draw_ragnar_panel(surf, rect, vm, assets, now, big):
             cy = status_y + 48 + (i // 3) * 34
             text(surf, assets, k, (cx, cy), 18, P["muted"])
             text(surf, assets, str(v), (cx + 96, cy), 18, P["green"])
+    hint = ragnar_scope_hint(vm.scope)
+    if hint:
+        text(surf, assets, hint, (status_x, status_y + 124), 18, P["muted"])
     fresh_note(surf, assets, rect, vm.ragnar_fresh, vm.ragnar_error, vm.ragnar_age, "Ragnar unreachable (:8000)")
 
 
@@ -224,7 +261,8 @@ def draw_bar(surf, vm, assets):
     for h in hints:
         x = text(surf, assets, h, (x, BAR_Y + 12), 18, P["text"]).right + 22
     y = BAR_Y + 50
-    x = text(surf, assets, "RAGNAR UNSCOPED", (16, y), 18, P["amber"]).right + 24
+    label, color = ragnar_scope_label(vm.scope)
+    x = text(surf, assets, label, (16, y), 18, color).right + 24
     label, color = scope_label(vm.pwn)
     x = text(surf, assets, label, (x, y), 18, color).right + 24
     if vm.battery is not None:
@@ -252,9 +290,10 @@ def draw_stopped_banner(surf, vm, assets):
     rect = pygame.Rect(0, TITLE_H, W, 240)
     pygame.draw.rect(surf, (60, 8, 24), rect)
     pygame.draw.rect(surf, P["red"], rect, 4)
-    text(surf, assets, "EMERGENCY STOP: ALL STOPPED", (W // 2, TITLE_H + 40), 32, P["red"], "center")
+    text(surf, assets, stopped_title(vm), (W // 2, TITLE_H + 40), 32, P["red"], "center")
     if not vm.stop_report:
-        text(surf, assets, "stopping ...", (80, TITLE_H + 80), 20, P["text"])
+        line = since_text(vm.stop_since) if vm.stop_since else "stopping ..."
+        text(surf, assets, line, (80, TITLE_H + 80), 20, P["text"])
     for i, (label, res) in enumerate(vm.stop_report):
         mark, color = ("OK  ", P["green"]) if res.ok else ("FAIL", P["red"])
         text(surf, assets, f"{mark} {label}: {res.message}", (80, TITLE_H + 80 + i * 32), 20, color)
@@ -285,7 +324,10 @@ def draw_menu(surf, vm, assets):
         sel = i == vm.menu_index
         if sel:
             pygame.draw.rect(surf, P["purple"], row, 2, border_radius=6)
-        text(surf, assets, item, (row.x + 16, row.y + 12), 24, P["green"] if sel else P["text"])
+        disabled = item in vm.menu_disabled
+        label = f"{item} (stop running)" if disabled else item
+        color = P["muted"] if disabled else (P["green"] if sel else P["text"])
+        text(surf, assets, label, (row.x + 16, row.y + 12), 24, color)
     text(surf, assets, "[A] select   [B] back", (rect.centerx, rect.bottom - 28), 18, P["muted"], "center")
 
 
