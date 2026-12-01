@@ -7,7 +7,7 @@ import os
 import signal
 import subprocess
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import wait
 
 from .actions import Actions
 from .animstate import anim_for
@@ -21,6 +21,7 @@ MENU_RESUME = "Resume all"
 MENU_DASHBOARD = "Open Ragnar dashboard"
 MENU_RESTART_PWN = "Restart pwnagotchi"
 MENU_QUIT = "Quit"
+STOP_GRACE_SECONDS = 5.0
 
 
 def open_url_default(url: str) -> bool:
@@ -29,6 +30,15 @@ def open_url_default(url: str) -> bool:
         return True
     except OSError:
         return False
+
+
+def shutdown_workers(executor, stop_executor, stop_futures, grace=STOP_GRACE_SECONDS):
+    """On quit: drop queued actions at once, give a running emergency stop up to
+    `grace` seconds to finish, then leave (both workers are daemon threads)."""
+    executor.shutdown(wait=False, cancel_futures=True)
+    if stop_futures:
+        wait(stop_futures, timeout=grace)
+    stop_executor.shutdown(wait=False)
 
 
 class App:
@@ -202,6 +212,7 @@ def main():
     from .pwn import PwnClient
     from .ragnar import RagnarClient
     from .sprites import SpriteBank
+    from .worker import DaemonExecutor
     from .views import Assets, draw_frame
 
     try:
@@ -223,8 +234,8 @@ def main():
     rpoll = Poller(ragnar.fetch, cfg.poll_interval, name="ragnar-poll")
     ppoll = Poller(pwn.fetch, cfg.poll_interval, name="pwn-poll")
     inhibitor = Inhibitor()
-    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="runar-action")
-    stop_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="runar-stop")
+    executor = DaemonExecutor("runar-action")
+    stop_executor = DaemonExecutor("runar-stop")
     app = App(cfg, ragnar, rpoll, ppoll, Actions(ragnar, pwn), inhibitor, executor, stop_executor)
     mapper = InputMapper(cfg.hold_seconds)
     assets = Assets(SpriteBank())
@@ -263,12 +274,11 @@ def main():
             pygame.display.flip()
             clock.tick(cfg.fps)
     finally:
+        pygame.quit()  # close the window first; the rest may take a few seconds
         rpoll.stop()
         ppoll.stop()
         inhibitor.close()
-        executor.shutdown(wait=False)
-        stop_executor.shutdown(wait=False)
-        pygame.quit()
+        shutdown_workers(executor, stop_executor, app.stop_futures)
 
 
 if __name__ == "__main__":
