@@ -2,3 +2,4 @@
 __pycache__/
 *.egg-info/
 tests/out/
+!runar_ui/art/out/
