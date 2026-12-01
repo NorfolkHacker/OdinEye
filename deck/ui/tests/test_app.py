@@ -191,3 +191,29 @@ def test_emergency_stop_latches_at_once_while_action_worker_is_busy():
         stop_ex.shutdown(wait=True)
     # the sweep ran after the restart on the action queue
     assert pwn.calls[-2:] == ["restart_service", "recon_off"]
+
+
+def test_menu_closes_when_latch_flips_and_a_does_not_resume():
+    app, rag, pwn, *_ = make()
+    app.handle(Intent.MENU, 100.0)
+    vm = app.view_model(100.0)
+    assert vm.menu_items == [MENU_DASHBOARD, MENU_RESTART_PWN, MENU_QUIT]
+    app.actions.latch()  # stop lands from elsewhere while the menu is open
+    app.update(100.0)
+    assert app.menu_open is False
+    app.handle(Intent.TOGGLE_RAGNAR, 100.0)  # A: menu is gone, and A is blocked
+    assert "resume" not in rag.calls and "start_service" not in pwn.calls
+    assert app.actions.stopped is True
+
+
+def test_menu_latch_flip_before_any_frame_is_caught_by_handle():
+    app, rag, pwn, rp, pp, opened = make()
+    app.actions.latch()
+    app.handle(Intent.MENU, 100.0)
+    assert app.view_model(100.0).menu_items[0] == MENU_RESUME
+    app.actions.stopped = False  # latch cleared (e.g. resume finished) with no frame in between
+    app.handle(Intent.TOGGLE_RAGNAR, 100.0)  # would have been "Resume all"
+    assert app.menu_open is False
+    assert "resume" not in rag.calls and "start_service" not in pwn.calls
+    assert opened == []  # items did not shift: "Open Ragnar dashboard" was not chosen either
+

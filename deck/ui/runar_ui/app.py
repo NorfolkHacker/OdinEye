@@ -49,6 +49,8 @@ class App:
         self.view_index = 0
         self.menu_open = False
         self.menu_index = 0
+        self._menu_items = []  # snapshot taken when the menu opens: items never shift under the cursor
+        self._menu_stopped = False
         self.toasts = []  # (message, ok, expires_at)
         self.controller_count = 0
         self.hold = 0.0
@@ -63,6 +65,16 @@ class App:
     def menu_items(self):
         items = [MENU_RESUME] if self.actions.stopped else []
         return items + [MENU_DASHBOARD, MENU_RESTART_PWN, MENU_QUIT]
+
+    def _open_menu(self):
+        self._menu_stopped = self.actions.stopped
+        self._menu_items = self.menu_items()
+        self.menu_open, self.menu_index = True, 0
+
+    def _check_menu(self):
+        """The latch flipped while the menu was open: its items are stale, close it."""
+        if self.menu_open and self.actions.stopped != self._menu_stopped:
+            self.menu_open = False
 
     def _submit(self, fn, *args):
         self._pending.append(self.executor.submit(fn, *args))
@@ -85,11 +97,12 @@ class App:
             self.stop_futures.append(self.stop_executor.submit(self.actions.run_stop_steps, epoch))
             self.executor.submit(self.actions.sweep, epoch)  # results discarded
             return
+        self._check_menu()
         if self.menu_open:
             self._handle_menu(intent, now)
             return
         if intent is Intent.MENU:
-            self.menu_open, self.menu_index = True, 0
+            self._open_menu()
         elif intent is Intent.NEXT_VIEW:
             self.view_index = (self.view_index + 1) % len(VIEWS)
         elif intent is Intent.PREV_VIEW:
@@ -104,7 +117,7 @@ class App:
             self._submit(self.actions.scan)
 
     def _handle_menu(self, intent, now):
-        items = self.menu_items()
+        items = self._menu_items
         if intent is Intent.UP:
             self.menu_index = (self.menu_index - 1) % len(items)
         elif intent is Intent.DOWN:
@@ -115,7 +128,8 @@ class App:
             choice = items[self.menu_index]
             self.menu_open = False
             if choice == MENU_RESUME:
-                self._submit(self.actions.resume_all)
+                if self.actions.stopped:  # re-check: never resume something that is not stopped
+                    self._submit(self.actions.resume_all)
             elif choice == MENU_DASHBOARD:
                 ok = self.open_url(self.cfg.dashboard_url)
                 self._toast("Opening Ragnar dashboard" if ok else "Could not open a browser", ok, now)
@@ -140,6 +154,7 @@ class App:
         self._pending = still
         self.stop_futures = [f for f in self.stop_futures if not f.done()]
         self.toasts = [t for t in self.toasts if t[2] > now]
+        self._check_menu()
         self.ragnar.want_screen = self.view == "raw"
 
         rs, ps = self.ragnar_poller.latest(), self.pwn_poller.latest()
@@ -171,7 +186,7 @@ class App:
             toasts=[(m, ok) for m, ok, _ in self.toasts],
             hold=self.hold,
             menu_open=self.menu_open,
-            menu_items=self.menu_items(),
+            menu_items=list(self._menu_items),
             menu_index=self.menu_index,
             clock_text=clock_text,
         )
