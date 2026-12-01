@@ -44,6 +44,12 @@ def assets():
     return Assets(SpriteBank())
 
 
+def has_color(surf, rect, color):
+    x0, y0, x1, y1 = rect
+    return any(tuple(surf.get_at((x, y)))[:3] == tuple(color)
+               for x in range(x0, x1) for y in range(y0, y1))
+
+
 def render(vm, assets, name):
     surf = pygame.Surface((1280, 800))
     draw_frame(surf, vm, assets, now=1.25)
@@ -57,6 +63,9 @@ def test_every_view_renders(view, assets):
     s = render(base_vm(view=view), assets, f"view_{view}")
     assert s.get_size() == (1280, 800)
     assert tuple(s.get_at((2, 400)))[:3] == PALETTE["bg"]
+    for y in (705, 708):
+        for x in (4, 200, 400, 640, 900, 1100, 1276):
+            assert tuple(s.get_at((x, y)))[:3] == PALETTE["bg"], (view, x, y)
 
 
 def test_offline_and_errors_render(assets):
@@ -65,17 +74,23 @@ def test_offline_and_errors_render(assets):
                  pwn_error="No USB Wi-Fi adapter: plug in the AC1L", pwn_age=None, anim=Anim.OFFLINE,
                  battery=None, controller=False)
     for view in VIEWS:
-        render(replace(vm, view=view), assets, f"offline_{view}")
+        s = render(replace(vm, view=view), assets, f"offline_{view}")
+        if view == "split":
+            assert has_color(s, (30, 655, 340, 690), PALETTE["red"])
 
 
 def test_overlays_render(assets):
     report = [("Ragnar orchestrator stop", ActionResult(True, "Ragnar pause: done")),
               ("bettercap wifi.recon off", ActionResult(False, "Pwn recon off: bettercap unreachable")),
               ("stop pwnagotchi.service", ActionResult(True, "pwnagotchi.service: stop done"))]
-    render(base_vm(stopped=True, stop_report=report, menu_open=True,
+    banner = render(base_vm(stopped=True, stop_report=report), assets, "stopped")
+    assert has_color(banner, (0, 52, 1280, 280), PALETTE["red"])
+    s = render(base_vm(stopped=True, stop_report=report, menu_open=True,
                    menu_items=["Resume all", "Open Ragnar dashboard", "Restart pwnagotchi", "Quit"], menu_index=1,
                    toasts=[("Ragnar pause: done", True), ("Pwn recon off: HTTP 500", False)]), assets, "overlays")
-    render(base_vm(hold=0.6, ragnar_fresh=Freshness.STALE, ragnar_age=7.0), assets, "hold_stale")
+    assert has_color(s, (500, 336, 780, 346), PALETTE["purple"])
+    h = render(base_vm(hold=0.6, ragnar_fresh=Freshness.STALE, ragnar_age=7.0), assets, "hold_stale")
+    assert has_color(h, (715, 390, 745, 410), PALETTE["red"])
 
 
 def test_scope_label_and_age():

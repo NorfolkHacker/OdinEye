@@ -263,13 +263,14 @@ def draw_stopped_banner(surf, vm, assets):
 
 def draw_hold_ring(surf, vm, assets):
     center = (W // 2, H // 2)
-    pygame.draw.circle(surf, P["panel"], center, 112)
+    pygame.draw.circle(surf, P["bg"], center, 120)
+    pygame.draw.circle(surf, P["line"], center, 120, 2)
     box = pygame.Rect(0, 0, 200, 200)
     box.center = center
     if vm.hold > 0:
         pygame.draw.arc(surf, P["red"], box, math.pi / 2 - 2 * math.pi * vm.hold, math.pi / 2, 14)
-    text(surf, assets, "HOLD", center, 28, P["red"], "center")
-    text(surf, assets, "EMERGENCY STOP", (center[0], center[1] + 136), 22, P["red"], "center")
+    text(surf, assets, "HOLD", (center[0], center[1] - 14), 28, P["red"], "center")
+    text(surf, assets, "STOP", (center[0], center[1] + 22), 20, P["red"], "center")
 
 
 def draw_menu(surf, vm, assets):
