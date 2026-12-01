@@ -57,3 +57,8 @@ def test_main_exit_codes(tmp_path):
 def test_corrupt_vdf_is_skipped(tmp_path):
     steam, art = setup_steam(tmp_path, vdf=b"\x00shortcuts\x00\x09junk")
     assert install_art(str(steam), "Runar-Deck", str(art)) == []
+
+
+def test_deeply_nested_vdf_is_skipped(tmp_path):
+    steam, art = setup_steam(tmp_path, vdf=b"\x00a\x00" * 5000)
+    assert install_art(str(steam), "Runar-Deck", str(art)) == []

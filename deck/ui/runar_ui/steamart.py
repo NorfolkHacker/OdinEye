@@ -65,7 +65,7 @@ def install_art(steam_root, name, art_dir=DEFAULT_ART_DIR):
     for vdf_path in sorted(Path(steam_root, "userdata").glob("*/config/shortcuts.vdf")):
         try:
             appid = find_shortcut_appid(parse_binary_vdf(vdf_path.read_bytes()), name)
-        except (OSError, ValueError, IndexError):
+        except (OSError, ValueError, IndexError, RecursionError):
             continue
         if appid is None:
             continue
