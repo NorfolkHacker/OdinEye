@@ -1,4 +1,5 @@
 import threading
+import time
 
 from runar_ui.poller import Poller
 from runar_ui.snapshot import EMPTY, FetchError
@@ -49,5 +50,8 @@ def test_thread_polls_and_stops():
     p.start()
     assert hit.wait(2.0)
     p.stop()
+    assert not p._thread.is_alive()
     n = len(calls)
+    time.sleep(0.05)
+    assert len(calls) == n
     assert n >= 1 and p.latest().ok
