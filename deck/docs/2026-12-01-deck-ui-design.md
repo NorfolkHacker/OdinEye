@@ -1,6 +1,6 @@
 # Runar-Deck UI: design (Phase 3)
 
-**Date:** 2026-12-01 · **Status:** approved in chat, awaiting spec review
+**Date:** 2026-12-01 · **Status:** implemented (laptop-tested; Deck check pending)
 **Scope:** the Game Mode front-end in `deck/ui/`. It runs on the Steam Deck host and shows Ragnar and Pwnagotchi side by side, driven by the controller.
 
 ## 1. Goal
