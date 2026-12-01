@@ -1,6 +1,6 @@
 """Fake Ragnar, pwnagotchi and bettercap for testing the UI on a laptop.
 
-    python -m runar_ui.dev.fake_backends [--ragnar-down] [--pwn-down] [--ragnar-401] [--scoped]
+    python -m runar_ui.dev.fake_backends [--ragnar-down] [--pwn-down] [--ragnar-401] [--scoped] [--ssid NAME] [--ip ADDR]
 
 It prints an `env ... runar-deck` line: run that in a second terminal.
 Ragnar's action cycles every 5 s so every cyborg animation shows up.
@@ -9,6 +9,7 @@ import argparse
 import io
 import json
 import os
+import shlex
 import tempfile
 import threading
 import time
@@ -161,19 +162,47 @@ def make_pwn_dir(base, scoped):
     return d
 
 
+def make_net_fakes(base, ssid, ip):
+    """Fake `iw`/`ip` for the scope check, plus a matching scope.json (HomeLab,
+    192.168.1.0/24) and a private stop-flag path. Put `bin` first on PATH."""
+    bin_dir = os.path.join(base, "bin")
+    os.makedirs(bin_dir, exist_ok=True)
+    if ssid:
+        iw = ("#!/bin/sh\nprintf 'Connected to aa:bb:cc:00:00:01 (on wlan0)\\n\\tSSID: %s\\n\\tfreq: 2437\\n' "
+              + shlex.quote(ssid) + "\n")
+    else:
+        iw = "#!/bin/sh\necho 'Not connected.'\n"
+    addr = [{"ifname": "wlan0", "addr_info": [{"family": "inet", "local": ip, "prefixlen": 24}]}] if ip else []
+    ip_sh = "#!/bin/sh\ncat <<'EOF'\n" + json.dumps(addr) + "\nEOF\n"
+    for name, body in (("iw", iw), ("ip", ip_sh)):
+        p = os.path.join(bin_dir, name)
+        with open(p, "w") as f:
+            f.write(body)
+        os.chmod(p, 0o755)
+    scope_file = os.path.join(base, "scope.json")
+    with open(scope_file, "w") as f:
+        json.dump({"networks": [{"ssid": "HomeLab", "cidrs": ["192.168.1.0/24"]}]}, f)
+    return {"bin": bin_dir, "scope_file": scope_file, "estop_flag": os.path.join(base, "state", "estop")}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ragnar-down", action="store_true")
     ap.add_argument("--pwn-down", action="store_true")
     ap.add_argument("--ragnar-401", action="store_true")
     ap.add_argument("--scoped", action="store_true", help="put MyLabAP in conf.d/scope.toml")
+    ap.add_argument("--ssid", default="HomeLab", help='fake Wi-Fi name ("" = not connected)')
+    ap.add_argument("--ip", default="192.168.1.50", help='fake wlan0 IPv4 ("" = none); 10.0.0.5 = out of scope')
     a = ap.parse_args(argv)
-    pwn_dir = make_pwn_dir(tempfile.mkdtemp(prefix="runar-fake-"), a.scoped)
+    base = tempfile.mkdtemp(prefix="runar-fake-")
+    pwn_dir = make_pwn_dir(base, a.scoped)
+    net = make_net_fakes(base, a.ssid, a.ip)
     start_servers(FakeState(), ragnar=not a.ragnar_down, pwn=not a.pwn_down, ragnar_401=a.ragnar_401)
     print("Fake backends up. In another terminal run:\n")
-    print(f"  env RUNAR_RAGNAR_URL=http://127.0.0.1:18000 RUNAR_PWN_URL=http://127.0.0.1:18080 "
-          f"RUNAR_BETTERCAP_URL=http://127.0.0.1:18081 RUNAR_PWN_DIR={pwn_dir} RUNAR_WINDOWED=1 "
-          f".venv/bin/runar-deck\n")
+    print(f"  env PATH={net['bin']}:$PATH RUNAR_RAGNAR_URL=http://127.0.0.1:18000 "
+          f"RUNAR_PWN_URL=http://127.0.0.1:18080 RUNAR_BETTERCAP_URL=http://127.0.0.1:18081 "
+          f"RUNAR_PWN_DIR={pwn_dir} RUNAR_SCOPE_FILE={net['scope_file']} "
+          f"RUNAR_ESTOP_FLAG={net['estop_flag']} RUNAR_WINDOWED=1 .venv/bin/runar-deck\n", flush=True)
     print("Keys: Enter=A  Backspace=B  X  Y  Q/E or arrows=L1/R1  Esc=Start  hold S=Select. Ctrl-C to stop.")
     try:
         while True:
