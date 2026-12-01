@@ -14,6 +14,9 @@ ICON="$HOME/.local/share/icons/runar-deck.png"
 POLKIT_SRC="$REPO/deck/host/50-runar-deck.rules"
 POLKIT=/etc/polkit-1/rules.d/50-runar-deck.rules
 STEAM_ROOT="${STEAM_ROOT:-$HOME/.local/share/Steam}"
+# Written right after steamos-add-to-steam succeeds: Steam flushes shortcuts.vdf
+# late, so the vdf grep alone can miss the shortcut and add a duplicate on re-run.
+MARKER="$HOME/.local/share/runar-deck/added-to-steam"
 
 art() {
   if "$VENV/bin/python" -m runar_ui.steamart --steam-root "$STEAM_ROOT" --name Runar-Deck; then
@@ -24,8 +27,15 @@ art() {
 }
 
 uninstall() {
-  rm -f "$DESKTOP" "$ICON"
-  rm -rf "$VENV"
+  if [ -e "$VENV/bin/python" ]; then
+    "$VENV/bin/python" -m runar_ui.steamart --remove --steam-root "$STEAM_ROOT" --name Runar-Deck || true
+  fi
+  rm -f "$DESKTOP" "$ICON" "$MARKER"
+  if [ -e "$VENV/pyvenv.cfg" ]; then
+    rm -rf "$VENV"
+  else
+    echo "warning: $VENV is not a venv (no pyvenv.cfg); not removing it." >&2
+  fi
   if [ -e "$POLKIT" ] || sudo test -e "$POLKIT"; then
     sudo rm -f "$POLKIT"
   fi
@@ -50,9 +60,14 @@ install() {
   fi
 
   if command -v steamos-add-to-steam >/dev/null 2>&1; then
-    if ! grep -qa "Runar-Deck" "$STEAM_ROOT"/userdata/*/config/shortcuts.vdf 2>/dev/null; then
-      steamos-add-to-steam "$DESKTOP"
-      sleep 5
+    if ! grep -qa "Runar-Deck" "$STEAM_ROOT"/userdata/*/config/shortcuts.vdf 2>/dev/null && [ ! -e "$MARKER" ]; then
+      if steamos-add-to-steam "$DESKTOP"; then
+        mkdir -p "$(dirname "$MARKER")"
+        touch "$MARKER"
+        sleep 5
+      else
+        echo "steamos-add-to-steam failed (is Steam running?). Add $DESKTOP to Steam by hand, then run: $0 --art"
+      fi
     fi
     art
   else

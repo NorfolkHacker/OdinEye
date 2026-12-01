@@ -60,8 +60,8 @@ def find_shortcut_appid(vdf: dict, name: str):
     return None
 
 
-def install_art(steam_root, name, art_dir=DEFAULT_ART_DIR):
-    written = []
+def _shortcut_grid_dirs(steam_root, name):
+    """Yield (grid_dir, appid) for each userdata/<user> whose shortcuts.vdf has the shortcut."""
     for vdf_path in sorted(Path(steam_root, "userdata").glob("*/config/shortcuts.vdf")):
         try:
             appid = find_shortcut_appid(parse_binary_vdf(vdf_path.read_bytes()), name)
@@ -69,7 +69,12 @@ def install_art(steam_root, name, art_dir=DEFAULT_ART_DIR):
             continue
         if appid is None:
             continue
-        grid = vdf_path.parent / "grid"
+        yield vdf_path.parent / "grid", appid
+
+
+def install_art(steam_root, name, art_dir=DEFAULT_ART_DIR):
+    written = []
+    for grid, appid in _shortcut_grid_dirs(steam_root, name):
         grid.mkdir(exist_ok=True)
         for src, pattern in ART.items():
             dst = grid / pattern.format(id=appid)
@@ -78,12 +83,28 @@ def install_art(steam_root, name, art_dir=DEFAULT_ART_DIR):
     return written
 
 
+def remove_art(steam_root, name) -> list:
+    removed = []
+    for grid, appid in _shortcut_grid_dirs(steam_root, name):
+        for pattern in ART.values():
+            dst = grid / pattern.format(id=appid)
+            if dst.exists():
+                dst.unlink()
+                removed.append(dst)
+    return removed
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Install Runar-Deck Steam library art")
     ap.add_argument("--steam-root", default=os.path.expanduser("~/.local/share/Steam"))
     ap.add_argument("--name", default="Runar-Deck")
     ap.add_argument("--art-dir", default=DEFAULT_ART_DIR)
+    ap.add_argument("--remove", action="store_true", help="delete the grid art instead of installing it")
     a = ap.parse_args(argv)
+    if a.remove:
+        for p in remove_art(a.steam_root, a.name):
+            print(p)
+        return 0
     written = install_art(a.steam_root, a.name, a.art_dir)
     for p in written:
         print(p)

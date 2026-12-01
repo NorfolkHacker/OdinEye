@@ -47,3 +47,9 @@ def test_install_script_syntax_and_modes():
         assert needle in s, needle
     bad = subprocess.run(["bash", script, "--bogus"], capture_output=True, text=True)
     assert bad.returncode == 2 and "usage" in bad.stdout
+
+
+def test_install_script_guards_and_marker():
+    s = read(os.path.join(UI, "install-ui.sh"))
+    for needle in ("pyvenv.cfg", "added-to-steam", "--remove"):
+        assert needle in s, needle

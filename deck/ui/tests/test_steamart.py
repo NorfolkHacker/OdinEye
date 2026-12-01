@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from runar_ui.steamart import find_shortcut_appid, install_art, main, parse_binary_vdf
 
 
@@ -62,3 +64,23 @@ def test_corrupt_vdf_is_skipped(tmp_path):
 def test_deeply_nested_vdf_is_skipped(tmp_path):
     steam, art = setup_steam(tmp_path, vdf=b"\x00a\x00" * 5000)
     assert install_art(str(steam), "Runar-Deck", str(art)) == []
+
+
+def test_remove_art_deletes_installed_files(tmp_path):
+    from runar_ui.steamart import remove_art
+
+    steam, art = setup_steam(tmp_path)
+    written = install_art(str(steam), "Runar-Deck", str(art))
+    assert len(written) == 4 and all(p.exists() for p in written)
+    removed = remove_art(str(steam), "Runar-Deck")
+    assert sorted(removed) == sorted(written)
+    assert not any(p.exists() for p in written)
+    assert remove_art(str(steam), "Runar-Deck") == []
+
+
+def test_main_remove_flag(tmp_path, capsys):
+    steam, art = setup_steam(tmp_path)
+    install_art(str(steam), "Runar-Deck", str(art))
+    assert main(["--steam-root", str(steam), "--name", "Runar-Deck", "--remove"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert len(out) == 4 and not any(Path(p).exists() for p in out)
