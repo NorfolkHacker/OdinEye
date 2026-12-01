@@ -96,7 +96,11 @@ def scope_label(pwn):
     return f"PWN SCOPED: {len(pwn.allowlist)} targets", P["purple"]
 
 
-HINT_MAX = 55
+HINT_MAX = 48
+
+
+def _clean(s):
+    return "".join(ch for ch in s if ch.isprintable())
 
 
 def ragnar_scope_label(scope):
@@ -107,8 +111,8 @@ def ragnar_scope_label(scope):
     if scope.file_state == "broken":
         return "SCOPE FILE BROKEN", P["red"]
     if scope.in_scope:
-        return f"RAGNAR IN SCOPE: {scope.matched}", P["green"]
-    return f"RAGNAR OUT OF SCOPE ({scope.ssid or 'no Wi-Fi'})", P["red"]
+        return f"RAGNAR IN SCOPE: {_clean(str(scope.matched))}", P["green"]
+    return f"RAGNAR OUT OF SCOPE ({_clean(scope.ssid or '') or 'no Wi-Fi'})", P["red"]
 
 
 def ragnar_scope_hint(scope):
@@ -116,7 +120,7 @@ def ragnar_scope_hint(scope):
         return None
     if scope.file_state in ("missing", "broken"):
         return "edit ~/runar-deck/scope.json (Desktop Mode)"
-    hint = f"scope: {scope.reason}"
+    hint = f"scope: {_clean(scope.reason)}"
     return hint if len(hint) <= HINT_MAX else hint[:HINT_MAX - 3] + "..."
 
 

@@ -31,7 +31,7 @@ def test_hints():
     assert ragnar_scope_hint(BROKEN) == "edit ~/runar-deck/scope.json (Desktop Mode)"
     long = replace(OUT, reason="1.2.3.4 not in " + ", ".join(f"10.{i}.0.0/16" for i in range(10)))
     h = ragnar_scope_hint(long)
-    assert len(h) == 55 and h.endswith("...")
+    assert len(h) == 48 and h.endswith("...")
 
 
 def test_stopped_title_and_since():
@@ -62,4 +62,25 @@ def test_still_active_banner_renders(assets):  # noqa: F811
     surf = render(base_vm(stopped=True, stop_report=[], stop_since="2026-12-01T21:00:00+00:00", scope=MISSING),
                   assets, "still_active")
     assert has_color(surf, (0, 52, 1280, 280), PALETTE["red"])
-    assert isinstance(surf, pygame.Surface)
+    region = pygame.Rect(0, 52, 1280, 228)
+    other = render(base_vm(stopped=True, stop_report=[], stop_since="2026-12-02T08:30:00+00:00", scope=MISSING),
+                   assets, "still_active2")
+    assert pygame.image.tobytes(surf.subsurface(region), "RGB") != pygame.image.tobytes(other.subsurface(region), "RGB")
+    rep = [("Ragnar orchestrator stop", ActionResult(True, "done"))]
+    done = render(base_vm(stopped=True, stop_report=rep, stop_since="2026-12-01T21:00:00+00:00", scope=MISSING),
+                  assets, "all_stopped")
+    title = pygame.Rect(300, 60, 680, 50)
+    assert pygame.image.tobytes(surf.subsurface(title), "RGB") != pygame.image.tobytes(done.subsurface(title), "RGB")
+
+
+def test_hint_stays_inside_split_panel(assets):  # noqa: F811
+    long = replace(OUT, reason="1.2.3.4 not in " + ", ".join(f"10.{i}.0.0/16" for i in range(10)))
+    surf = render(base_vm(scope=long), assets, "scope_long")
+    r = (634, 560, 646, 620)
+    assert not has_color(surf, r, PALETTE["text"]) and not has_color(surf, r, PALETTE["muted"])
+
+
+def test_control_chars_stripped():
+    bad = Scope(False, "Bad\x00Net", (), None, "Bad\x00Net not in scope list")
+    assert ragnar_scope_label(bad)[0] == "RAGNAR OUT OF SCOPE (BadNet)"
+    assert "\x00" not in ragnar_scope_hint(bad)
