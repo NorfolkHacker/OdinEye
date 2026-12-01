@@ -9,6 +9,8 @@ import requests
 
 from .snapshot import NO_REPLY, ActionResult, FetchError, RagnarState
 
+QUIT_TIMEOUT = (2.0, 3.0)
+
 
 def _int(v) -> int:
     try:
@@ -71,15 +73,19 @@ class RagnarClient:
     def pause(self) -> ActionResult:
         return self._post("/api/automation/orchestrator/stop", "pause")
 
+    def pause_quick(self) -> ActionResult:
+        """Pause with a short read timeout, for quitting (the window is already closed)."""
+        return self._post("/api/automation/orchestrator/stop", "pause", timeout=QUIT_TIMEOUT)
+
     def resume(self) -> ActionResult:
         return self._post("/api/automation/orchestrator/start", "resume")
 
     def scan(self) -> ActionResult:
         return self._post("/api/manual/scan/network", "scan")
 
-    def _post(self, path: str, what: str) -> ActionResult:
+    def _post(self, path: str, what: str, timeout=None) -> ActionResult:
         try:
-            r = self.http.post(self.base + path, json={}, timeout=self.action_timeout)
+            r = self.http.post(self.base + path, json={}, timeout=timeout or self.action_timeout)
         except requests.ConnectTimeout:
             return ActionResult(False, f"Ragnar {what}: unreachable")
         except requests.Timeout:  # sent, but no answer in time: it may well have worked

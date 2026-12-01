@@ -4,6 +4,7 @@ from typing import Optional
 
 from .animstate import Anim
 from .freshness import Freshness
+from .scope import Scope
 from .snapshot import PwnState, RagnarState
 
 VIEWS = ("split", "ragnar", "pwn", "loot", "raw")
@@ -31,3 +32,6 @@ class ViewModel:
     menu_items: list = field(default_factory=list)
     menu_index: int = 0
     clock_text: str = ""
+    scope: Optional[Scope] = None
+    stop_since: Optional[str] = None
+    menu_disabled: list = field(default_factory=list)

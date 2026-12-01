@@ -9,12 +9,13 @@ import subprocess
 import time
 from concurrent.futures import wait
 
-from .actions import Actions
+from .actions import STOP_RUNNING_MSG, Actions
 from .animstate import anim_for
 from .battery import read_battery
 from .freshness import Freshness, freshness
 from .intents import Intent
 from .model import VIEWS, ViewModel
+from .scope import Scope
 from .snapshot import ActionResult
 
 MENU_RESUME = "Resume all"
@@ -22,6 +23,8 @@ MENU_DASHBOARD = "Open Ragnar dashboard"
 MENU_RESTART_PWN = "Restart pwnagotchi"
 MENU_QUIT = "Quit"
 STOP_GRACE_SECONDS = 5.0
+SCOPE_NOT_RUNNING = "scope check not running"
+SCOPE_REPAUSE_SECONDS = 15.0
 
 
 def open_url_default(url: str) -> bool:
@@ -41,9 +44,20 @@ def shutdown_workers(executor, stop_executor, stop_futures, grace=STOP_GRACE_SEC
     stop_executor.shutdown(wait=False)
 
 
+def quit_pause(app):
+    """On quit Ragnar never keeps running unattended: one quick pause (about 3 s max)
+    if Ragnar was seen running this session. Returns its result, or None if skipped."""
+    if not app.ragnar_seen_running:
+        return None
+    try:
+        return app.ragnar.pause_quick()
+    except Exception as e:  # noqa: BLE001 - quitting must not crash
+        return ActionResult(False, f"{type(e).__name__}: {e}")
+
+
 class App:
     def __init__(self, cfg, ragnar, ragnar_poller, pwn_poller, actions, inhibitor, executor,
-                 stop_executor, open_url=open_url_default, battery_fn=read_battery):
+                 stop_executor, open_url=open_url_default, battery_fn=read_battery, scope_poller=None):
         self.cfg = cfg
         self.ragnar = ragnar
         self.ragnar_poller = ragnar_poller
@@ -67,6 +81,9 @@ class App:
         self._pending = []
         self._battery = None
         self._battery_at = None
+        self.scope_poller = scope_poller
+        self.ragnar_seen_running = False
+        self._scope_paused_at = None  # monotonic time of the last out-of-scope pause; None = armed
 
     @property
     def view(self) -> str:
@@ -95,6 +112,29 @@ class App:
     def _fresh(self, snap, now):
         return freshness(snap, now, self.cfg.stale_after, self.cfg.offline_after)
 
+    def scope(self, now) -> Scope:
+        """The latest scope check; missing or stale (offline) counts as out of scope."""
+        if self.scope_poller is None:
+            return Scope(False, None, (), None, SCOPE_NOT_RUNNING)
+        snap = self.scope_poller.latest()
+        if snap.data is None or self._fresh(snap, now) is Freshness.OFFLINE:
+            return Scope(False, None, (), None, SCOPE_NOT_RUNNING)
+        return snap.data
+
+    def stop_running(self) -> bool:
+        return any(not f.done() for f in self.stop_futures) or self.actions.stops_running > 0
+
+    def _scope_guard(self, now, r_running):
+        """Pause Ragnar whenever it is seen running out of scope (left the network, or
+        started from Ragnar's own dashboard). Re-arms once Ragnar is seen paused or the
+        Deck is back in scope; retries every SCOPE_REPAUSE_SECONDS while it still runs."""
+        if not r_running or self.scope(now).in_scope:
+            self._scope_paused_at = None
+            return
+        if self._scope_paused_at is None or now - self._scope_paused_at >= SCOPE_REPAUSE_SECONDS:
+            self._scope_paused_at = now
+            self._submit(self.actions.scope_pause)
+
     # ---- input --------------------------------------------------------
     def handle(self, intent, now):
         if intent is Intent.QUIT:
@@ -119,7 +159,13 @@ class App:
             self.view_index = (self.view_index - 1) % len(VIEWS)
         elif intent is Intent.TOGGLE_RAGNAR:
             d = self.ragnar_poller.latest().data
-            self._submit(self.actions.toggle_ragnar, bool(d and d.automation_enabled))
+            running = bool(d and d.automation_enabled)
+            if not running and not self.actions.stopped:
+                sc = self.scope(now)
+                if not sc.in_scope:
+                    self._toast(f"Out of scope: {sc.reason}", False, now)
+                    return
+            self._submit(self.actions.toggle_ragnar, running)
         elif intent is Intent.TOGGLE_PWN:
             d = self.pwn_poller.latest().data
             self._submit(self.actions.toggle_pwn, d.recon_running if d else None)
@@ -138,8 +184,11 @@ class App:
             choice = items[self.menu_index]
             self.menu_open = False
             if choice == MENU_RESUME:
-                if self.actions.stopped:  # re-check: never resume something that is not stopped
-                    self._submit(self.actions.resume_all)
+                if self.stop_running():
+                    self._toast(STOP_RUNNING_MSG, False, now)
+                elif self.actions.stopped:  # re-check: never resume something that is not stopped
+                    sc = self.scope(now)
+                    self._submit(self.actions.resume_all, sc.in_scope, sc.reason)
             elif choice == MENU_DASHBOARD:
                 ok = self.open_url(self.cfg.dashboard_url)
                 self._toast("Opening Ragnar dashboard" if ok else "Could not open a browser", ok, now)
@@ -170,8 +219,11 @@ class App:
         rs, ps = self.ragnar_poller.latest(), self.pwn_poller.latest()
         r_alive = self._fresh(rs, now) is not Freshness.OFFLINE
         p_alive = self._fresh(ps, now) is not Freshness.OFFLINE
-        active = (r_alive and rs.data is not None and rs.data.automation_enabled) or \
-                 (p_alive and ps.data is not None and bool(ps.data.recon_running))
+        r_running = bool(r_alive and rs.data is not None and rs.data.automation_enabled)
+        if r_running:
+            self.ragnar_seen_running = True
+        self._scope_guard(now, r_running)
+        active = r_running or (p_alive and ps.data is not None and bool(ps.data.recon_running))
         self.inhibitor.set(active)
 
         if self._battery_at is None or now - self._battery_at > 5.0:
@@ -199,6 +251,9 @@ class App:
             menu_items=list(self._menu_items),
             menu_index=self.menu_index,
             clock_text=clock_text,
+            scope=self.scope(now),
+            stop_since=self.actions.since,
+            menu_disabled=[MENU_RESUME] if self.menu_open and self.stop_running() else [],
         )
 
 
@@ -206,11 +261,13 @@ def main():
     import pygame
 
     from .config import load
+    from .estop import EstopFlag
     from .inhibit import Inhibitor
     from .input import InputMapper
     from .poller import Poller
     from .pwn import PwnClient
     from .ragnar import RagnarClient
+    from .scope import ScopeClient
     from .sprites import SpriteBank
     from .worker import DaemonExecutor
     from .views import Assets, draw_frame
@@ -236,7 +293,10 @@ def main():
     inhibitor = Inhibitor()
     executor = DaemonExecutor("runar-action")
     stop_executor = DaemonExecutor("runar-stop")
-    app = App(cfg, ragnar, rpoll, ppoll, Actions(ragnar, pwn), inhibitor, executor, stop_executor)
+    actions = Actions(ragnar, pwn, EstopFlag(cfg.estop_flag))
+    actions.restore()  # a stop survives a UI restart or reboot
+    spoll = Poller(ScopeClient(cfg).fetch, cfg.scope_interval, name="scope-poll")
+    app = App(cfg, ragnar, rpoll, ppoll, actions, inhibitor, executor, stop_executor, scope_poller=spoll)
     mapper = InputMapper(cfg.hold_seconds)
     assets = Assets(SpriteBank())
 
@@ -256,6 +316,7 @@ def main():
     refresh_pads()
     rpoll.start()
     ppoll.start()
+    spoll.start()
     clock = pygame.time.Clock()
     try:
         while app.running:
@@ -277,8 +338,10 @@ def main():
             clock.tick(cfg.fps)
     finally:
         pygame.quit()  # close the window first; the rest may take a few seconds
+        quit_pause(app)
         rpoll.stop()
         ppoll.stop()
+        spoll.stop()
         inhibitor.close()
         shutdown_workers(executor, stop_executor, app.stop_futures)
 

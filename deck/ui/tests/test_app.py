@@ -10,6 +10,7 @@ from runar_ui.config import load
 from runar_ui.dev import samples
 from runar_ui.intents import Intent
 from runar_ui.ragnar import parse_status
+from runar_ui.scope import Scope
 from runar_ui.snapshot import EMPTY, ActionResult, PwnState, Snapshot
 
 
@@ -48,9 +49,10 @@ def make(now=100.0, automation=True, recon=True, rag=None, pwn=None, executor=No
     rp = FakePoller(Snapshot(True, rstate, None, now))
     pp = FakePoller(Snapshot(True, pstate, None, now))
     opened = []
+    sp = FakePoller(Snapshot(True, Scope(True, "HomeLab", ("192.168.1.50",), "HomeLab", "in scope: HomeLab"), None, now))
     app = App(load({}), rag, rp, pp, Actions(rag, pwn), FakeInhibitor(),
               executor or SyncExecutor(), stop_executor or SyncExecutor(),
-              open_url=lambda u: opened.append(u) or True, battery_fn=lambda: 81)
+              open_url=lambda u: opened.append(u) or True, battery_fn=lambda: 81, scope_poller=sp)
     return app, rag, pwn, rp, pp, opened
 
 
