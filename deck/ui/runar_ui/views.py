@@ -49,8 +49,14 @@ class Assets:
 
 # ---- small helpers ------------------------------------------------------
 
+def _clean(s):
+    """Drop NUL and other control characters: font.render raises on NUL, and
+    backend strings (says, SSIDs, toasts) are not ours to trust."""
+    return "".join(ch for ch in s if ch.isprintable())
+
+
 def text(surf, assets, s, pos, size=20, color=None, anchor="topleft"):
-    img = assets.font(size).render(s, True, color or P["text"])
+    img = assets.font(size).render(_clean(s), True, color or P["text"])
     r = img.get_rect(**{anchor: pos})
     surf.blit(img, r)
     return r
@@ -97,10 +103,6 @@ def scope_label(pwn):
 
 
 HINT_MAX = 48
-
-
-def _clean(s):
-    return "".join(ch for ch in s if ch.isprintable())
 
 
 def ragnar_scope_label(scope):
@@ -282,7 +284,7 @@ def draw_bar(surf, vm, assets):
 
 def draw_toasts(surf, vm, assets):
     for i, (msg, ok) in enumerate(vm.toasts[-4:]):
-        img = assets.font(18).render(f"{'OK  ' if ok else 'FAIL'}  {msg}", True, P["text"])
+        img = assets.font(18).render(_clean(f"{'OK  ' if ok else 'FAIL'}  {msg}"), True, P["text"])
         r = img.get_rect(topright=(W - 28, TITLE_H + 20 + i * 40))
         box = r.inflate(24, 14)
         pygame.draw.rect(surf, P["panel"], box, border_radius=8)

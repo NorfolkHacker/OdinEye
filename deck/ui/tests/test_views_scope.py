@@ -84,3 +84,17 @@ def test_control_chars_stripped():
     bad = Scope(False, "Bad\x00Net", (), None, "Bad\x00Net not in scope list")
     assert ragnar_scope_label(bad)[0] == "RAGNAR OUT OF SCOPE (BadNet)"
     assert "\x00" not in ragnar_scope_hint(bad)
+
+
+def test_control_chars_never_reach_font_render(assets):
+    vm = base_vm(toasts=[("a\x00b", False), ("ok\x07", True)])
+    vm = replace(vm, ragnar=replace(vm.ragnar, says="\x00x", current_ssid="\x00", status="\x00scan"),
+                 clock_text="1\x004:32")
+    for view in ("split", "ragnar", "loot"):
+        render(replace(vm, view=view), assets, f"ctrl_chars_{view}")  # no ValueError
+
+
+def test_text_helper_strips_control_chars(assets):
+    from runar_ui.views import text
+    surf = pygame.Surface((200, 40))
+    assert text(surf, assets, "a\x00b\x1b", (0, 0)).width == text(surf, assets, "ab", (0, 0)).width
