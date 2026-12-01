@@ -1,6 +1,6 @@
 # Runar-Deck safety (Phase 4a): design
 
-**Date:** 2026-12-01 · **Status:** approved in chat, awaiting spec review
+**Date:** 2026-12-01 · **Status:** implemented (laptop-tested; Deck check pending)
 **Builds on:** the Phase 3 UI (`deck/docs/2026-12-01-deck-ui-design.md`), merged at `835fe4ff`.
 **Scope:** the Ragnar scope lock, attacks locked off, an emergency stop that survives a re-plug or reboot, and the "Resume all" race. Low-battery throttling, Export loot and `deck/install.sh` are Phase 4b.
 
@@ -82,7 +82,7 @@ When the scope is out, the Ragnar panel (split and full views) shows one muted l
 
 ### 3.5 Quit pauses Ragnar (`app.py main()`)
 
-In `finally`, before the workers shut down, the UI calls `ragnar.pause()` directly, bounded by its action timeout, and ignores the result. This also runs on SIGTERM, because SIGTERM only ends the loop. It skips the call if Ragnar was never seen running in this session, to avoid a pointless 12 s wait when Ragnar is down.
+In `finally`, after the window closes and before the workers shut down, the UI first cancels pending actions and drains the one in flight for up to 3 s (so a slow resume lands before the pause). It then calls `ragnar.pause_quick()` directly and ignores the result. The pause runs if Ragnar may be running: that covers a resume sent from A or "Resume all", as well as Ragnar seen running. It is skipped otherwise, to avoid a pointless wait when Ragnar is down. The worst case for the pause is about 5 s (connect 2 s plus read 3 s). SIGHUP (Desktop Mode terminal closed) is handled like SIGTERM: both only end the loop, so the `finally` still runs.
 
 ### 3.6 Emergency stop survives a re-plug or reboot
 
@@ -97,6 +97,9 @@ In `finally`, before the workers shut down, the UI calls `ragnar.pause()` direct
 - **At UI start-up:** if the flag exists, the UI starts already latched.
   - The banner reads `EMERGENCY STOP: STILL ACTIVE (since <time>)`, and the stop report is empty.
   - Start, then "Resume all", clears it as usual. A stop therefore survives a reboot and a UI restart.
+  - The three stop steps are quietly re-run on the stop thread, because Ragnar or pwnagotchi may have been started meanwhile. Their results are not shown, and the banner keeps `STILL ACTIVE (since ...)`.
+  - "Resume all" is refused until those steps finish.
+- **While stopped:** a running Ragnar is paused whatever the scope.
 
 ### 3.7 "Resume all" race (from the Phase 3 final review)
 
