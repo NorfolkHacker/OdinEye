@@ -153,6 +153,17 @@ def test_systemctl_ok(tmp_path):
     assert run.calls[0] == ["systemctl", "--no-ask-password", "stop", "pwnagotchi.service"]
 
 
+def test_start_and_restart_do_not_block_but_stop_does(tmp_path):
+    run = Run()
+    c = client(tmp_path, FakeHttp(), run=run)
+    c.stop_service()
+    c.start_service()
+    c.restart_service()
+    assert "--no-block" not in run.calls[0]  # e-stop step 3 waits for the stop
+    assert run.calls[1] == ["systemctl", "--no-ask-password", "--no-block", "start", "pwnagotchi.service"]
+    assert run.calls[2] == ["systemctl", "--no-ask-password", "--no-block", "restart", "pwnagotchi.service"]
+
+
 def test_systemctl_denied(tmp_path):
     run = Run(1, "Failed to stop pwnagotchi.service: Interactive authentication required.\n")
     r = client(tmp_path, FakeHttp(), run=run).stop_service()

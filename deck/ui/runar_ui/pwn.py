@@ -139,22 +139,24 @@ class PwnClient:
         return ActionResult(ok, f"Pwn recon {verb}: {msg}")
 
     def stop_service(self) -> ActionResult:
+        # Blocking on purpose: e-stop step 3 reports whether the service really stopped.
         return self._systemctl("stop")
 
     def start_service(self) -> ActionResult:
-        return self._systemctl("start")
+        return self._systemctl("start", block=False)
 
     def restart_service(self) -> ActionResult:
-        return self._systemctl("restart")
+        return self._systemctl("restart", block=False)
 
-    def _systemctl(self, verb: str) -> ActionResult:
+    def _systemctl(self, verb: str, block: bool = True) -> ActionResult:
+        argv = ["systemctl", "--no-ask-password"] + ([] if block else ["--no-block"])
         try:
-            p = self._run(["systemctl", "--no-ask-password", verb, self._cfg.pwn_service],
+            p = self._run(argv + [verb, self._cfg.pwn_service],
                           capture_output=True, text=True, timeout=30)
         except (OSError, subprocess.TimeoutExpired) as e:
             return ActionResult(False, f"systemctl {verb}: {e}")
         if p.returncode == 0:
-            return ActionResult(True, f"{self._cfg.pwn_service}: {verb} done")
+            return ActionResult(True, f"{self._cfg.pwn_service}: {verb} {'done' if block else 'requested'}")
         err = (p.stderr or "").strip()
         low = err.lower()
         if "interactive" in low or "denied" in low or "authentication" in low:

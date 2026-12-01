@@ -54,5 +54,5 @@ class SyncExecutor:
             f.set_exception(e)
         return f
 
-    def shutdown(self, wait=True):
+    def shutdown(self, wait=True, cancel_futures=False):
         pass

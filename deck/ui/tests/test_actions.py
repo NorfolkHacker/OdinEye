@@ -83,3 +83,72 @@ def test_scan_and_restart_when_running():
     a.scan()
     a.restart_pwn()
     assert rag.calls == ["scan"] and pwn.calls == ["restart_service"]
+
+
+def test_latch_is_synchronous_and_bumps_epoch():
+    rag, pwn = Rec(), Rec()
+    a = Actions(rag, pwn)
+    assert a.epoch == 0
+    assert a.latch() == 1
+    assert a.stopped is True and a.stop_report == []
+    assert rag.calls == [] and pwn.calls == []  # latch itself never blocks on a backend
+    assert a.latch() == 2
+
+
+def test_run_stop_steps_fills_report_without_clearing_it():
+    rag, pwn = Rec(), Rec()
+    a = Actions(rag, pwn)
+    e = a.latch()
+    res = a.run_stop_steps(e)
+    assert [r.ok for r in res] == [True, True, True]
+    assert len(a.report()) == 3
+    assert a.report() is not a.stop_report  # a copy taken under the lock
+
+
+def test_stale_stop_run_does_not_write_into_newer_report():
+    rag, pwn = Rec(), Rec()
+    a = Actions(rag, pwn)
+    old = a.latch()
+    a.latch()
+    a.run_stop_steps(old)  # still runs every step ...
+    assert rag.calls == ["pause"] and pwn.calls == ["recon_off", "stop_service"]
+    assert a.report() == []  # ... but the newer stop owns the banner
+
+
+class LatchOnStart(Rec):
+    """start_service lands an emergency stop mid-resume (as the main thread would)."""
+
+    def __init__(self):
+        super().__init__()
+        self.actions = None
+
+    def start_service(self):
+        self.calls.append("start_service")
+        self.actions.latch()
+        return ActionResult(True, "start ok")
+
+
+def test_resume_all_aborted_by_stop_mid_resume():
+    rag, pwn = Rec(), LatchOnStart()
+    a = Actions(rag, pwn)
+    pwn.actions = a
+    a.emergency_stop()
+    rag.calls.clear()
+    res = a.resume_all()
+    assert "resume" not in rag.calls
+    assert a.stopped is True
+    assert res[-1].ok is False and "emergency stop" in res[-1].message
+
+
+def test_sweep_reapplies_stop_only_while_that_stop_is_latched():
+    rag, pwn = Rec(), Rec()
+    a = Actions(rag, pwn)
+    assert a.sweep(0) == []  # never stopped
+    e = a.latch()
+    a.sweep(e)
+    assert rag.calls == ["pause"] and pwn.calls == ["recon_off"]
+    a.resume_all()
+    rag.calls.clear()
+    pwn.calls.clear()
+    assert a.sweep(e) == []  # resumed since: do nothing
+    assert rag.calls == [] and pwn.calls == []

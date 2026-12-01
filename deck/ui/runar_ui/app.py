@@ -1,5 +1,7 @@
 """Runar-Deck main loop: pollers -> view model -> draw; controller -> intents -> actions.
-Actions run on a one-thread executor so a slow backend never freezes the UI."""
+Actions run on a one-thread executor so a slow backend never freezes the UI.
+The emergency stop latches on the UI thread at once and runs its steps on a
+separate stop executor, so it never waits behind a slow action."""
 import atexit
 import os
 import signal
@@ -31,7 +33,7 @@ def open_url_default(url: str) -> bool:
 
 class App:
     def __init__(self, cfg, ragnar, ragnar_poller, pwn_poller, actions, inhibitor, executor,
-                 open_url=open_url_default, battery_fn=read_battery):
+                 stop_executor, open_url=open_url_default, battery_fn=read_battery):
         self.cfg = cfg
         self.ragnar = ragnar
         self.ragnar_poller = ragnar_poller
@@ -39,6 +41,8 @@ class App:
         self.actions = actions
         self.inhibitor = inhibitor
         self.executor = executor
+        self.stop_executor = stop_executor
+        self.stop_futures = []
         self.open_url = open_url
         self.battery_fn = battery_fn
         self.running = True
@@ -75,8 +79,11 @@ class App:
             self.running = False
             return
         if intent is Intent.EMERGENCY_STOP:
+            epoch = self.actions.latch()  # synchronous: STOPPED shows this frame
             self.menu_open = False
-            self._submit(self.actions.emergency_stop)
+            # Results go to the banner (stop_report), not to toasts.
+            self.stop_futures.append(self.stop_executor.submit(self.actions.run_stop_steps, epoch))
+            self.executor.submit(self.actions.sweep, epoch)  # results discarded
             return
         if self.menu_open:
             self._handle_menu(intent, now)
@@ -131,6 +138,7 @@ class App:
             for r in results or []:
                 self._toast(r.message, r.ok, now)
         self._pending = still
+        self.stop_futures = [f for f in self.stop_futures if not f.done()]
         self.toasts = [t for t in self.toasts if t[2] > now]
         self.ragnar.want_screen = self.view == "raw"
 
@@ -159,7 +167,7 @@ class App:
             battery=self._battery,
             controller=self.controller_count > 0,
             stopped=self.actions.stopped,
-            stop_report=list(self.actions.stop_report),
+            stop_report=self.actions.report(),
             toasts=[(m, ok) for m, ok, _ in self.toasts],
             hold=self.hold,
             menu_open=self.menu_open,
@@ -201,7 +209,8 @@ def main():
     ppoll = Poller(pwn.fetch, cfg.poll_interval, name="pwn-poll")
     inhibitor = Inhibitor()
     executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="runar-action")
-    app = App(cfg, ragnar, rpoll, ppoll, Actions(ragnar, pwn), inhibitor, executor)
+    stop_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="runar-stop")
+    app = App(cfg, ragnar, rpoll, ppoll, Actions(ragnar, pwn), inhibitor, executor, stop_executor)
     mapper = InputMapper(cfg.hold_seconds)
     assets = Assets(SpriteBank())
 
@@ -243,6 +252,7 @@ def main():
         ppoll.stop()
         inhibitor.close()
         executor.shutdown(wait=False)
+        stop_executor.shutdown(wait=False)
         pygame.quit()
 
 

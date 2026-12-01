@@ -1,3 +1,7 @@
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, wait
+
 from fakes import SyncExecutor
 
 from runar_ui.actions import Actions
@@ -37,14 +41,15 @@ class FakeInhibitor:
         self.values.append(v)
 
 
-def make(now=100.0, automation=True, recon=True):
-    rag, pwn = Rec(), Rec()
+def make(now=100.0, automation=True, recon=True, rag=None, pwn=None, executor=None, stop_executor=None):
+    rag, pwn = rag or Rec(), pwn or Rec()
     rstate = parse_status({**samples.RAGNAR_STATUS, "automation_enabled": automation})
     pstate = PwnState(b"F", 3, recon, 4, "x.pcap", 5.0, ("x.pcap",), ())
     rp = FakePoller(Snapshot(True, rstate, None, now))
     pp = FakePoller(Snapshot(True, pstate, None, now))
     opened = []
-    app = App(load({}), rag, rp, pp, Actions(rag, pwn), FakeInhibitor(), SyncExecutor(),
+    app = App(load({}), rag, rp, pp, Actions(rag, pwn), FakeInhibitor(),
+              executor or SyncExecutor(), stop_executor or SyncExecutor(),
               open_url=lambda u: opened.append(u) or True, battery_fn=lambda: 81)
     return app, rag, pwn, rp, pp, opened
 
@@ -86,11 +91,14 @@ def test_emergency_stop_then_resume_from_menu():
     app.handle(Intent.EMERGENCY_STOP, 100.0)  # works even with the menu open
     assert app.menu_open is False
     assert app.actions.stopped
-    assert rag.calls == ["pause"] and pwn.calls == ["recon_off", "stop_service"]
+    # stop steps, then the sweep re-applies pause + recon off on the action queue
+    assert rag.calls == ["pause", "pause"] and pwn.calls == ["recon_off", "stop_service", "recon_off"]
     vm = app.view_model(100.0)
     assert vm.stopped and len(vm.stop_report) == 3
+    app.update(100.0)
+    assert app.toasts == []  # e-stop results live in the banner, not in toasts
     app.handle(Intent.TOGGLE_RAGNAR, 100.0)  # blocked
-    assert rag.calls == ["pause"]
+    assert rag.calls == ["pause", "pause"]
     app.handle(Intent.MENU, 100.0)
     assert app.menu_items()[0] == MENU_RESUME
     app.handle(Intent.TOGGLE_RAGNAR, 100.0)  # A = select "Resume all"
@@ -146,3 +154,40 @@ def test_quit_intent():
     app, *_ = make()
     app.handle(Intent.QUIT, 100.0)
     assert app.running is False
+
+
+class SlowRestart(Rec):
+    def __init__(self):
+        super().__init__()
+        self.restarting = threading.Event()
+
+    def restart_service(self):
+        self.restarting.set()
+        time.sleep(1.0)
+        self.calls.append("restart_service")
+        return ActionResult(True, "restart ok")
+
+
+def test_emergency_stop_latches_at_once_while_action_worker_is_busy():
+    action_ex = ThreadPoolExecutor(max_workers=1)
+    stop_ex = ThreadPoolExecutor(max_workers=1)
+    try:
+        app, rag, pwn, *_ = make(pwn=SlowRestart(), executor=action_ex, stop_executor=stop_ex)
+        app.handle(Intent.MENU, 100.0)
+        app.handle(Intent.DOWN, 100.0)
+        app.handle(Intent.TOGGLE_RAGNAR, 100.0)  # Restart pwnagotchi: worker busy for 1 s
+        assert pwn.restarting.wait(1.0)
+        t0 = time.monotonic()
+        app.handle(Intent.EMERGENCY_STOP, 100.0)
+        assert app.actions.stopped is True
+        assert time.monotonic() - t0 < 0.2
+        assert "restart_service" not in pwn.calls  # the restart is still running
+        done, _ = wait(app.stop_futures, timeout=0.8)
+        assert len(done) == len(app.stop_futures) == 1  # stop did not queue behind the restart
+        assert [lbl for lbl, _ in app.actions.report()] == [
+            "Ragnar orchestrator stop", "bettercap wifi.recon off", "stop pwnagotchi.service"]
+    finally:
+        action_ex.shutdown(wait=True)
+        stop_ex.shutdown(wait=True)
+    # the sweep ran after the restart on the action queue
+    assert pwn.calls[-2:] == ["restart_service", "recon_off"]
