@@ -101,3 +101,35 @@ def test_gives_up_after_three_self_exits():
     i.set(True)
     assert len(po.procs) == 3
     assert not i.active
+
+
+class FakeLibc:
+    def __init__(self):
+        self.calls = []
+
+    def prctl(self, *args):
+        self.calls.append(args)
+        return 0
+
+
+def test_die_with_parent_uses_libc_loaded_at_import(monkeypatch):
+    import ctypes
+    import signal
+
+    from runar_ui import inhibit
+
+    def no_load_after_fork(*a, **k):
+        raise AssertionError("libc must not be loaded in the forked child")
+
+    libc = FakeLibc()
+    monkeypatch.setattr(inhibit, "_LIBC", libc)
+    monkeypatch.setattr(ctypes, "CDLL", no_load_after_fork)
+    _die_with_parent()
+    assert libc.calls == [(inhibit.PR_SET_PDEATHSIG, signal.SIGTERM)]
+
+
+def test_die_with_parent_without_libc_is_a_noop(monkeypatch):
+    from runar_ui import inhibit
+
+    monkeypatch.setattr(inhibit, "_LIBC", None)
+    _die_with_parent()  # must not raise

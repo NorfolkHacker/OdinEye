@@ -12,13 +12,18 @@ INHIBIT_ARGV = [
 PR_SET_PDEATHSIG = 1
 MAX_SELF_EXITS = 3
 
+# Loaded once at import: dlopen() in a child forked from a threaded process can
+# deadlock on locks held by other threads, so the preexec hook must not load it.
+try:
+    _LIBC = ctypes.CDLL("libc.so.6", use_errno=True)
+except OSError:
+    _LIBC = None
+
 
 def _die_with_parent():
     """Runs in the child before exec: get SIGTERM if the UI process dies."""
-    try:
-        ctypes.CDLL("libc.so.6", use_errno=True).prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
-    except OSError:
-        pass
+    if _LIBC is not None:
+        _LIBC.prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 
 class Inhibitor:
