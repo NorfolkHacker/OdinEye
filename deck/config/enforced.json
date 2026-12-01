@@ -9,5 +9,9 @@
   "wifi_external_interface_hint": "",
 
   "wifi_auto_ap_fallback": false,
-  "wardriving_enabled": false
+  "wardriving_enabled": false,
+
+  "_comment_safety": "Phase 4a: Ragnar always boots paused (only the Runar-Deck UI resumes it, and only in scope) and never runs brute-force or file-stealing actions.",
+  "manual_mode": true,
+  "enable_attacks": false
 }

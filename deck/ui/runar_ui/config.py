@@ -27,6 +27,10 @@ class Config:
     bettercap_pass: str = "pwnagotchi"
     pwn_dir: str = "/home/deck/runar-deck/pwnagotchi"
     pwn_service: str = "pwnagotchi.service"
+    scope_file: str = "/home/deck/runar-deck/scope.json"
+    scope_iface: str = "wlan0"
+    scope_interval: float = 2.0
+    estop_flag: str = "/home/deck/.local/state/runar-deck/estop"
     dashboard_url: str = "http://127.0.0.1:8000"
     poll_interval: float = 1.0
     http_timeout: float = 2.0  # polling
@@ -45,6 +49,8 @@ _ENV = {
     "RUNAR_PWN_URL": "pwn_url",
     "RUNAR_BETTERCAP_URL": "bettercap_url",
     "RUNAR_PWN_DIR": "pwn_dir",
+    "RUNAR_SCOPE_FILE": "scope_file",
+    "RUNAR_ESTOP_FLAG": "estop_flag",
 }
 
 

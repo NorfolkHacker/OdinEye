@@ -24,3 +24,7 @@ Restart=on-failure
 RestartSec=15
 TimeoutStartSec=300
 TimeoutStopSec=30
+# Phase 4a: never start while the Runar-Deck emergency stop is active. The UI
+# writes this flag on STOP and "Resume all" removes it, so neither the udev
+# hot-plug rule nor a reboot can bring pwnagotchi back while stopped.
+ExecCondition=/usr/bin/test ! -e /home/deck/.local/state/runar-deck/estop

@@ -1,0 +1,6 @@
+{
+  "_comment": "Copy to ~/runar-deck/scope.json and list ONLY networks you own or have written permission to test. Ragnar can be resumed only while wlan0 is on one of these SSIDs AND has an IPv4 address inside one of that SSID's CIDRs.",
+  "networks": [
+    {"ssid": "HomeLab", "cidrs": ["192.168.1.0/24"]}
+  ]
+}
