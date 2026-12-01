@@ -1,0 +1,53 @@
+"""Endpoints, paths, timings and palette. Env vars override for the dev fakes."""
+import os
+from dataclasses import dataclass, replace
+
+PALETTE = {
+    "bg": (0x0C, 0x0A, 0x1D),
+    "panel": (0x14, 0x11, 0x30),
+    "line": (0x2E, 0x28, 0x62),
+    "green": (0x39, 0xFF, 0x14),
+    "purple": (0xB0, 0x26, 0xFF),
+    "text": (0xEB, 0xE8, 0xFF),
+    "muted": (0xA9, 0xA3, 0xD6),
+    "amber": (0xFF, 0xB5, 0x47),
+    "red": (0xFF, 0x5D, 0x73),
+}
+
+
+@dataclass(frozen=True)
+class Config:
+    ragnar_url: str = "http://127.0.0.1:8000"
+    pwn_url: str = "http://127.0.0.1:8080"
+    bettercap_url: str = "http://127.0.0.1:8081"
+    bettercap_user: str = "pwnagotchi"
+    bettercap_pass: str = "pwnagotchi"
+    pwn_dir: str = "/home/deck/runar-deck/pwnagotchi"
+    pwn_service: str = "pwnagotchi.service"
+    dashboard_url: str = "http://127.0.0.1:8000"
+    poll_interval: float = 1.0
+    http_timeout: float = 2.0
+    stale_after: float = 5.0
+    offline_after: float = 15.0
+    hold_seconds: float = 3.0
+    toast_seconds: float = 3.0
+    width: int = 1280
+    height: int = 800
+    fps: int = 30
+
+
+_ENV = {
+    "RUNAR_RAGNAR_URL": "ragnar_url",
+    "RUNAR_PWN_URL": "pwn_url",
+    "RUNAR_BETTERCAP_URL": "bettercap_url",
+    "RUNAR_PWN_DIR": "pwn_dir",
+}
+
+
+def load(env=None) -> Config:
+    env = os.environ if env is None else env
+    overrides = {field: env[name] for name, field in _ENV.items() if env.get(name)}
+    cfg = replace(Config(), **overrides)
+    if "ragnar_url" in overrides:
+        cfg = replace(cfg, dashboard_url=overrides["ragnar_url"])
+    return cfg

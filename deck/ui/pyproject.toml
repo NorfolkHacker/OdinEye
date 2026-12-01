@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "runar-ui"
+version = "0.1.0"
+description = "Runar-Deck Game Mode UI: Ragnar + Pwnagotchi on the Steam Deck"
+requires-python = ">=3.11"
+dependencies = ["pygame>=2.5", "requests>=2.28"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+runar-deck = "runar_ui.app:main"
+
+[tool.setuptools.packages.find]
+include = ["runar_ui*"]
+
+[tool.setuptools.package-data]
+runar_ui = ["art/out/*.png"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
