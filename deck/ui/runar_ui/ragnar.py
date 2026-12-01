@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from .snapshot import ActionResult, FetchError, RagnarState
+from .snapshot import NO_REPLY, ActionResult, FetchError, RagnarState
 
 
 def _int(v) -> int:
@@ -38,6 +38,7 @@ class RagnarClient:
     def __init__(self, cfg, http=requests):
         self.base = cfg.ragnar_url.rstrip("/")
         self.timeout = cfg.http_timeout
+        self.action_timeout = cfg.action_timeout
         self.http = http
         self.want_screen = False
         port = urlparse(self.base).port
@@ -78,7 +79,11 @@ class RagnarClient:
 
     def _post(self, path: str, what: str) -> ActionResult:
         try:
-            r = self.http.post(self.base + path, json={}, timeout=self.timeout)
+            r = self.http.post(self.base + path, json={}, timeout=self.action_timeout)
+        except requests.ConnectTimeout:
+            return ActionResult(False, f"Ragnar {what}: unreachable")
+        except requests.Timeout:  # sent, but no answer in time: it may well have worked
+            return ActionResult(False, f"Ragnar {what}: {NO_REPLY}")
         except requests.RequestException:
             return ActionResult(False, f"Ragnar {what}: unreachable")
         if r.status_code == 401:

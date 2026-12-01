@@ -128,6 +128,18 @@ def test_recon_commands(tmp_path):
     assert [k["json"] for _, _, k in http.calls] == [{"cmd": "wifi.recon off"}, {"cmd": "wifi.recon on"}]
 
 
+def test_recon_uses_action_timeout(tmp_path):
+    http = FakeHttp().on("POST", BC + "/api/session", FakeResp(200, {"success": True}))
+    client(tmp_path, http).recon_off()
+    assert http.calls[0][2]["timeout"] == (2.0, 12.0)
+
+
+def test_recon_read_timeout(tmp_path):
+    http = FakeHttp().on("POST", BC + "/api/session", requests.ReadTimeout("slow"))
+    r = client(tmp_path, http).recon_off()
+    assert not r.ok and r.message == "Pwn recon off: no reply yet (requested; check status light)"
+
+
 def test_recon_errors(tmp_path):
     c = client(tmp_path, FakeHttp())
     assert c.recon_off().message == "Pwn recon off: bettercap unreachable"

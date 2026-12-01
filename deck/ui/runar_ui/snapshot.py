@@ -7,6 +7,10 @@ class FetchError(Exception):
     """A fetch failed; str(e) is a short user-facing reason."""
 
 
+# A POST that was sent but got no answer in time: it may well have worked.
+NO_REPLY = "no reply yet (requested; check status light)"
+
+
 @dataclass(frozen=True)
 class ActionResult:
     ok: bool

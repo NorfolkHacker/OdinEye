@@ -26,7 +26,8 @@ class Config:
     pwn_service: str = "pwnagotchi.service"
     dashboard_url: str = "http://127.0.0.1:8000"
     poll_interval: float = 1.0
-    http_timeout: float = 2.0
+    http_timeout: float = 2.0  # polling
+    action_timeout: tuple = (2.0, 12.0)  # (connect, read) for POSTs: Ragnar's stop joins up to 10 s
     stale_after: float = 5.0
     offline_after: float = 15.0
     hold_seconds: float = 3.0

@@ -93,6 +93,26 @@ def test_post_failures():
     assert not r.ok and r.message == "Ragnar resume: unreachable"
 
 
+def test_actions_use_long_read_timeout_polling_stays_short():
+    ok = FakeResp(200, {"success": True})
+    http = FakeHttp().on("POST", B + "/api/automation/orchestrator/stop", ok).on("GET", B + "/api/status", FakeResp(200, {}))
+    c = client(http)
+    c.pause()
+    c.fetch()
+    assert http.calls[0][2]["timeout"] == (2.0, 12.0)  # Ragnar joins its thread for up to 10 s
+    assert http.calls[1][2]["timeout"] == 2.0
+
+
+def test_post_read_timeout_is_not_unreachable():
+    http = (FakeHttp().on("POST", B + "/api/automation/orchestrator/stop", requests.ReadTimeout("slow"))
+            .on("POST", B + "/api/automation/orchestrator/start", requests.ConnectTimeout("no route")))
+    c = client(http)
+    r = c.pause()
+    assert not r.ok and r.message == "Ragnar pause: no reply yet (requested; check status light)"
+    r = c.resume()  # never connected: really unreachable
+    assert not r.ok and r.message == "Ragnar resume: unreachable"
+
+
 def test_no_wipe_anywhere():
     """Ragnar's /api/kill erases all data. The UI must never be able to call it."""
     assert not [n for n in dir(RagnarClient) if "kill" in n.lower() or "wipe" in n.lower()]

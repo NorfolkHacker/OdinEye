@@ -8,7 +8,7 @@ import tomllib
 
 import requests
 
-from .snapshot import ActionResult, FetchError, PwnState
+from .snapshot import NO_REPLY, ActionResult, FetchError, PwnState
 
 
 def usb_wifi_present(sys_net: str = "/sys/class/net") -> bool:
@@ -62,6 +62,7 @@ class PwnClient:
         self._bc = cfg.bettercap_url.rstrip("/")
         self._auth = (cfg.bettercap_user, cfg.bettercap_pass)
         self._timeout = cfg.http_timeout
+        self._action_timeout = cfg.action_timeout
         self._http = http
         self._run = run
         self._wall = wall
@@ -123,7 +124,11 @@ class PwnClient:
     def _recon(self, verb: str) -> ActionResult:
         try:
             r = self._http.post(self._bc + "/api/session", json={"cmd": f"wifi.recon {verb}"},
-                                auth=self._auth, timeout=self._timeout)
+                                auth=self._auth, timeout=self._action_timeout)
+        except requests.ConnectTimeout:
+            return ActionResult(False, f"Pwn recon {verb}: bettercap unreachable")
+        except requests.Timeout:
+            return ActionResult(False, f"Pwn recon {verb}: {NO_REPLY}")
         except requests.RequestException:
             return ActionResult(False, f"Pwn recon {verb}: bettercap unreachable")
         if r.status_code == 401:

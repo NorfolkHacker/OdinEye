@@ -12,6 +12,7 @@ def test_config_defaults_are_loopback():
     assert c.pwn_dir == "/home/deck/runar-deck/pwnagotchi"
     assert (c.width, c.height, c.fps) == (1280, 800, 30)
     assert c.hold_seconds == 3.0
+    assert c.http_timeout == 2.0 and c.action_timeout == (2.0, 12.0)
 
 
 def test_config_env_overrides():
