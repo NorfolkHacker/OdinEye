@@ -1,4 +1,6 @@
-from runar_ui.inhibit import INHIBIT_ARGV, Inhibitor
+import subprocess
+
+from runar_ui.inhibit import INHIBIT_ARGV, Inhibitor, _die_with_parent
 
 
 class Proc:
@@ -22,9 +24,11 @@ class Proc:
 class Popen:
     def __init__(self):
         self.procs = []
+        self.kwargs = []
 
     def __call__(self, argv, **kw):
         assert argv == INHIBIT_ARGV
+        self.kwargs.append(kw)
         p = Proc()
         self.procs.append(p)
         return p
@@ -72,3 +76,28 @@ def test_close_releases():
     i.set(True)
     i.close()
     assert po.procs[0].terminated and not i.active
+
+
+def test_popen_gets_pdeathsig_hook():
+    po = Popen()
+    i = Inhibitor(popen=po)
+    i.set(True)
+    kw = po.kwargs[0]
+    assert kw["preexec_fn"] is _die_with_parent
+    assert kw["stdout"] is subprocess.DEVNULL
+    assert kw["stderr"] is subprocess.DEVNULL
+
+
+def test_gives_up_after_three_self_exits():
+    po = Popen()
+    i = Inhibitor(popen=po)
+    i.set(True)
+    for _ in range(3):
+        po.procs[-1].dead = True
+        i.set(True)
+    assert len(po.procs) == 3
+    assert i.available is False
+    assert not i.active
+    i.set(True)
+    assert len(po.procs) == 3
+    assert not i.active

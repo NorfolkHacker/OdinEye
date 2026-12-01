@@ -1,5 +1,7 @@
 """Keep the Deck awake while Ragnar or pwnagotchi is active, by holding a
 `systemd-inhibit ... sleep infinity` child process."""
+import ctypes
+import signal
 import subprocess
 
 INHIBIT_ARGV = [
@@ -7,11 +9,23 @@ INHIBIT_ARGV = [
     "--why=Ragnar/Pwnagotchi active", "--mode=block", "sleep", "infinity",
 ]
 
+PR_SET_PDEATHSIG = 1
+MAX_SELF_EXITS = 3
+
+
+def _die_with_parent():
+    """Runs in the child before exec: get SIGTERM if the UI process dies."""
+    try:
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
+    except OSError:
+        pass
+
 
 class Inhibitor:
     def __init__(self, popen=subprocess.Popen):
         self._popen = popen
         self._proc = None
+        self._deaths = 0
         self.available = True
 
     @property
@@ -22,8 +36,16 @@ class Inhibitor:
         if active:
             if self.active or not self.available:
                 return
+            if self._proc is not None:  # child exited on its own
+                self._deaths += 1
+                if self._deaths >= MAX_SELF_EXITS:
+                    self.available = False
+                    self._proc = None
+                    return
             try:
-                self._proc = self._popen(INHIBIT_ARGV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self._proc = self._popen(INHIBIT_ARGV, stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL,
+                                         preexec_fn=_die_with_parent)
             except OSError:
                 self._proc = None
                 self.available = False
