@@ -173,7 +173,10 @@ def make_net_fakes(base, ssid, ip):
     else:
         iw = "#!/bin/sh\necho 'Not connected.'\n"
     addr = [{"ifname": "wlan0", "addr_info": [{"family": "inet", "local": ip, "prefixlen": 24}]}] if ip else []
-    ip_sh = "#!/bin/sh\ncat <<'EOF'\n" + json.dumps(addr) + "\nEOF\n"
+    route = [{"dst": "default", "gateway": "192.168.1.1", "dev": "wlan0"}] if ip else []
+    ip_sh = ("#!/bin/sh\ncase \" $* \" in\n"
+             "  *' route '*) cat <<'EOF'\n" + json.dumps(route) + "\nEOF\n  ;;\n"
+             "  *) cat <<'EOF'\n" + json.dumps(addr) + "\nEOF\n  ;;\nesac\n")
     for name, body in (("iw", iw), ("ip", ip_sh)):
         p = os.path.join(bin_dir, name)
         with open(p, "w") as f:

@@ -8,7 +8,7 @@
 
 | Question | Answer |
 |---|---|
-| What is "in scope"? | **SSID and subnet.** wlan0 is connected to a listed SSID, **and** one of its IPv4 addresses is inside a CIDR listed *for that same SSID*. |
+| What is "in scope"? | **SSID and subnet.** wlan0 is connected to a listed SSID, **and** one of its IPv4 addresses is inside a CIDR listed *for that same SSID*, **and** no IPv4 default route leaves through another interface (a docked Ethernet would carry Ragnar's scans elsewhere). |
 | Leaving scope while Ragnar runs | **Pause Ragnar at once** (orchestrator stop). Ragnar does not auto-resume when the Deck comes back into scope. |
 | Quitting the UI | **Pause Ragnar.** Ragnar never runs unattended from this UI. |
 | Ragnar at boot | **Always paused**, with attacks off: `manual_mode: true` and `enable_attacks: false` are enforced on every container start. |
@@ -41,16 +41,18 @@ An example file, `deck/config/scope.example.json`, is shipped. The installer (4b
 ### 3.1 `runar_ui/scope.py` (new)
 
 - `load_scope(path) -> ScopeFile`, where ScopeFile is `ok | missing | broken(reason)` plus its network list. It is pure, apart from reading the file.
-- `current_link(run=subprocess.run) -> Link(ssid: str|None, ips: tuple[str])`:
-  - The SSID comes from `iw dev wlan0 link`, from the line `\tSSID: <name>`. "Not connected." gives `None`.
+- `current_link(iface, run=subprocess.run) -> Link(ssid: str|None, ips: tuple[str], default_devs: tuple[str])`:
+  - The SSID comes from `iw dev wlan0 link`: the text after the first `SSID: ` on that line, verbatim (spaces kept). "Not connected." gives `None`.
   - The IPs come from `ip -j -4 addr show dev wlan0`, which is JSON: `addr_info[].local`.
+  - The default-route interfaces come from `ip -j -4 route show default`: each route's `dev`, plus `nexthops[].dev` for a multipath route.
   - The interface name comes from the config value `scope_iface`, default `wlan0`.
-  - Any tool error, timeout (2 s each) or bad output gives `Link(None, ())`.
-- `check(scope_file, link) -> Scope(in_scope: bool, ssid, ips, matched: str|None, reason: str)`. The `reason` is the text shown in the UI. The cases:
-  - `in scope: HomeLab`
+  - Any tool error, timeout (2 s each) or bad output gives no SSID / no IPs, so out of scope. A failing route call gives `default_devs=()`, which is fine on its own: the wlan0 checks still apply.
+- `check(scope_file, link, iface="wlan0") -> Scope(in_scope: bool, ssid, ips, matched: str|None, reason: str)`. `ScopeClient` passes `cfg.scope_iface`. The `reason` is the text shown in the UI. The cases, checked in this order:
   - `scope file missing: ~/runar-deck/scope.json`
-  - `scope file broken: <reason>`
+  - `scope file broken: <reason>` (also `cannot read: …` and `not UTF-8`)
   - `no Wi-Fi`
+  - `default route via eth0`: any IPv4 default route whose interface is not `iface` puts the Deck out of scope, whatever the SSID. No default route at all is fine (nothing routes elsewhere).
+  - `in scope: HomeLab`
   - `HomeLab? not in scope list`
   - `192.168.5.7 not in 192.168.1.0/24`. For an SSID with several CIDRs it lists them all; with several IPs it shows the first.
 - `ScopeClient(cfg, run=…)` has `fetch() -> Scope`. It never raises: errors become out of scope. A third `Poller` polls it every **2 s**.
@@ -144,7 +146,8 @@ On the Deck (manual, added to the PLAN.md checklist):
 ## 6. Known limits (documented, not fixed here)
 
 - Ragnar's own dashboard Start button bypasses the UI's scope gate. The UI pauses Ragnar again within 2 s *while the UI is running*. Patching Ragnar itself is left out so the fork stays upstream-clean.
-- Wired (dock Ethernet) networks are never in scope in 4a.
+- Wired (dock Ethernet) networks are never in scope in 4a: a default route through any interface other than wlan0 puts the Deck out of scope, and `enforced.json` sets `ethernet_scan_enabled: false`.
+- Ragnar's dashboard can still override the network it scans (its scan-network setting), so a scan can be pointed at a subnet outside the listed CIDRs. The scope lock checks where the Deck is, not what Ragnar is told to scan.
 - The flag lives in `/home/deck`, so deleting it by hand also clears the stop. That's intended: it's the manual override.
 
 ## 7. Files touched

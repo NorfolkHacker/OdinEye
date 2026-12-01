@@ -28,6 +28,16 @@ def test_enforced_ragnar_boots_paused_with_attacks_off():
     assert e["web_bind_interface"] == "lo"  # earlier settings kept
 
 
+def test_enforced_ethernet_scans_off():
+    with open(os.path.join(DECK, "config", "enforced.json")) as f:
+        assert json.load(f)["ethernet_scan_enabled"] is False
+
+
+def test_scope_example_explains_non_ascii_ssids():
+    with open(os.path.join(DECK, "config", "scope.example.json")) as f:
+        assert "\\xNN" in json.load(f)["_comment"]
+
+
 def test_scope_example_shape():
     with open(os.path.join(DECK, "config", "scope.example.json")) as f:
         s = json.load(f)

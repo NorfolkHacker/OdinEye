@@ -5,7 +5,7 @@ import pytest
 
 from runar_ui.config import load
 from runar_ui.scope import (Link, ScopeClient, check, current_link, load_scope, parse_ip_json, parse_iw,
-                            short_path)
+                            parse_route_json, short_path)
 
 IW_CONNECTED = "Connected to aa:bb:cc:00:00:01 (on wlan0)\n\tSSID: HomeLab\n\tfreq: 2437\n\tsignal: -48 dBm\n"
 IW_DOWN = "Not connected.\n"
@@ -34,11 +34,33 @@ def test_parse_iw():
     assert parse_iw("") is None
 
 
+def test_parse_iw_keeps_the_ssid_verbatim():
+    assert parse_iw("Connected to x\n\tSSID: HomeLab \n\tfreq: 2437\n") == "HomeLab "
+    assert parse_iw("\tSSID:  Lab\r\n") == " Lab"
+    assert parse_iw("\tSSID: \n") is None
+
+
 def test_parse_ip_json():
     assert parse_ip_json(IP_JSON) == ("192.168.1.50",)
     assert parse_ip_json(IP_TWO) == ("10.9.9.9", "192.168.1.7")
     assert parse_ip_json("not json") == ()
     assert parse_ip_json("[]") == ()
+
+
+ROUTE_WLAN = json.dumps([{"dst": "default", "gateway": "192.168.1.1", "dev": "wlan0", "protocol": "dhcp"}])
+ROUTE_ETH = json.dumps([{"dst": "default", "gateway": "192.168.8.1", "dev": "eth0", "metric": 100},
+                        {"dst": "default", "gateway": "192.168.1.1", "dev": "wlan0", "metric": 600}])
+ROUTE_MULTIPATH = json.dumps([{"dst": "default", "nexthops": [{"gateway": "192.168.1.1", "dev": "wlan0"},
+                                                               {"gateway": "10.0.0.1", "dev": "usb0"}]}])
+
+
+def test_parse_route_json():
+    assert parse_route_json(ROUTE_WLAN) == ("wlan0",)
+    assert parse_route_json(ROUTE_ETH) == ("eth0", "wlan0")
+    assert parse_route_json(ROUTE_MULTIPATH) == ("wlan0", "usb0")
+    assert parse_route_json("[]") == ()
+    assert parse_route_json("not json") == ()
+    assert parse_route_json('{"dev": "eth0"}') == ()
 
 
 def test_short_path():
@@ -100,6 +122,33 @@ def test_check_no_wifi_and_no_ip(tmp_path):
     assert check(good(tmp_path), Link("HomeLab", ())).reason == "HomeLab: no IPv4 address"
 
 
+def test_check_default_route_elsewhere_is_out_of_scope(tmp_path):
+    s = check(good(tmp_path), Link("HomeLab", ("192.168.1.50",), ("eth0", "wlan0")))
+    assert not s.in_scope and s.reason == "default route via eth0"
+    s = check(good(tmp_path), Link("HomeLab", ("192.168.1.50",), ("wlan0",)), iface="wlan1")
+    assert not s.in_scope and s.reason == "default route via wlan0"
+
+
+def test_check_default_route_via_wifi_or_none_is_fine(tmp_path):
+    assert check(good(tmp_path), Link("HomeLab", ("192.168.1.50",), ("wlan0",))).in_scope
+    assert check(good(tmp_path), Link("HomeLab", ("192.168.1.50",), ())).in_scope
+    assert check(good(tmp_path), Link("HomeLab", ("192.168.1.50",), ("wlan1",)), iface="wlan1").in_scope
+
+
+def test_check_default_route_rule_comes_after_file_and_wifi_checks(tmp_path):
+    assert check(good(tmp_path), Link(None, (), ("eth0",))).reason == "no Wi-Fi"
+    m = check(load_scope(str(tmp_path / "nope.json")), Link("HomeLab", ("192.168.1.50",), ("eth0",)))
+    assert m.file_state == "missing"
+    assert check(good(tmp_path), Link("Evil", ("192.168.1.50",), ("eth0",))).reason == "default route via eth0"
+
+
+def test_load_not_utf8_is_broken(tmp_path):
+    p = tmp_path / "scope.json"
+    p.write_bytes(b'{"networks": [{"ssid": "Caf\xe9", "cidrs": ["10.0.0.0/8"]}]}')
+    sf = load_scope(str(p))
+    assert sf.state == "broken" and sf.reason == "not UTF-8"
+
+
 def test_check_file_states(tmp_path):
     m = check(load_scope("/home/deck/runar-deck/does-not-exist.json"), Link("HomeLab", ("192.168.1.50",)))
     assert not m.in_scope and m.file_state == "missing"
@@ -115,7 +164,9 @@ class Run:
 
     def __call__(self, argv, **kw):
         self.calls.append((argv, kw))
-        out = self.outputs[argv[0]]
+        # "ip route" / "ip addr" may be given separately; else the tool name answers every call.
+        sub = f"{argv[0]} {argv[3]}" if len(argv) > 3 else None
+        out = self.outputs[sub] if sub in self.outputs else self.outputs[argv[0]]
         if isinstance(out, BaseException):
             raise out
         rc, text = out
@@ -128,12 +179,30 @@ def test_current_link_ok():
     assert run.calls[0][0] == ["iw", "dev", "wlan0", "link"]
     assert run.calls[1][0] == ["ip", "-j", "-4", "addr", "show", "dev", "wlan0"]
     assert run.calls[0][1]["timeout"] == 2.0
+    assert run.calls[2][0] == ["ip", "-j", "-4", "route", "show", "default"]
+    assert run.calls[2][1]["timeout"] == 2.0
+
+
+def test_current_link_reads_default_routes():
+    run = Run({"iw": (0, IW_CONNECTED), "ip addr": (0, IP_JSON), "ip route": (0, ROUTE_ETH)})
+    assert current_link("wlan0", run) == Link("HomeLab", ("192.168.1.50",), ("eth0", "wlan0"))
+    run = Run({"iw": (0, IW_CONNECTED), "ip addr": (0, IP_JSON), "ip route": (1, "")})
+    assert current_link("wlan0", run).default_devs == ()
 
 
 def test_current_link_tool_failures():
     run = Run({"iw": FileNotFoundError("iw"), "ip": subprocess.TimeoutExpired("ip", 2)})
     assert current_link("wlan0", run) == Link(None, ())
     assert current_link("wlan0", Run({"iw": (1, ""), "ip": (1, "")})) == Link(None, ())
+
+
+def test_scope_client_passes_the_scope_iface(tmp_path):
+    cfg = load({"RUNAR_SCOPE_FILE": write(tmp_path, GOOD)})
+    run = Run({"iw": (0, IW_CONNECTED), "ip addr": (0, IP_JSON), "ip route": (0, ROUTE_ETH)})
+    s = ScopeClient(cfg, run=run).fetch()
+    assert not s.in_scope and s.reason == "default route via eth0"
+    run = Run({"iw": (0, IW_CONNECTED), "ip addr": (0, IP_JSON), "ip route": (0, ROUTE_WLAN)})
+    assert ScopeClient(cfg, run=run).fetch().in_scope
 
 
 def test_scope_client_never_raises(tmp_path):

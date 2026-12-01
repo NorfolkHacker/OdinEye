@@ -1,8 +1,10 @@
 """Ragnar scope lock: is the Deck's Wi-Fi a network the user listed in scope.json?
 
 In scope = wlan0's SSID is listed (exact, case-sensitive) AND one of its IPv4
-addresses is inside one of the CIDRs listed for that same SSID. A missing or
-broken file, a failing tool or no Wi-Fi all count as OUT of scope."""
+addresses is inside one of the CIDRs listed for that same SSID AND no IPv4
+default route leaves through another interface (a docked Ethernet would route
+Ragnar's scans elsewhere). A missing or broken file, a failing iw/ip addr or no
+Wi-Fi all count as OUT of scope; no default route at all is fine."""
 import ipaddress
 import json
 import os
@@ -31,6 +33,7 @@ class ScopeFile:
 class Link:
     ssid: Optional[str]
     ips: tuple = ()
+    default_devs: tuple = ()  # interfaces that IPv4 default routes leave through
 
 
 @dataclass(frozen=True)
@@ -62,6 +65,8 @@ def load_scope(path: str) -> ScopeFile:
         return ScopeFile("missing", path=path)
     except OSError as e:
         return _broken(path, f"cannot read: {e.strerror or e}")
+    except UnicodeDecodeError:
+        return _broken(path, "not UTF-8")
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as e:
@@ -89,10 +94,11 @@ def load_scope(path: str) -> ScopeFile:
 
 
 def parse_iw(text: str) -> Optional[str]:
+    """The SSID exactly as iw prints it after "SSID: " (spaces kept: they are part of it)."""
     for line in (text or "").splitlines():
-        s = line.strip()
-        if s.startswith("SSID:"):
-            return s[len("SSID:"):].strip() or None
+        s = line.lstrip()
+        if s.startswith("SSID: "):
+            return s[len("SSID: "):].rstrip("\r\n") or None
     return None
 
 
@@ -109,6 +115,21 @@ def parse_ip_json(text: str) -> tuple:
     return tuple(ips)
 
 
+def parse_route_json(text: str) -> tuple:
+    """Interfaces of `ip -j -4 route show default`, multipath next hops included."""
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return ()
+    devs = []
+    for r in data if isinstance(data, list) else []:
+        if not isinstance(r, dict):
+            continue
+        hops = [r] + [h for h in (r.get("nexthops") or []) if isinstance(h, dict)]
+        devs += [h["dev"] for h in hops if isinstance(h.get("dev"), str)]
+    return tuple(devs)
+
+
 def _out(run, argv):
     try:
         p = run(argv, capture_output=True, text=True, timeout=TOOL_TIMEOUT)
@@ -120,7 +141,8 @@ def _out(run, argv):
 def current_link(iface: str, run=subprocess.run) -> Link:
     ssid = parse_iw(_out(run, ["iw", "dev", iface, "link"]) or "")
     ips = parse_ip_json(_out(run, ["ip", "-j", "-4", "addr", "show", "dev", iface]) or "[]")
-    return Link(ssid, ips)
+    devs = parse_route_json(_out(run, ["ip", "-j", "-4", "route", "show", "default"]) or "[]")
+    return Link(ssid, ips, devs)
 
 
 def _addr(ip):
@@ -130,7 +152,7 @@ def _addr(ip):
         return None
 
 
-def check(sf: ScopeFile, link: Link) -> Scope:
+def check(sf: ScopeFile, link: Link, iface: str = "wlan0") -> Scope:
     def out(reason, file_state="ok"):
         return Scope(False, link.ssid, link.ips, None, reason, file_state)
 
@@ -140,6 +162,9 @@ def check(sf: ScopeFile, link: Link) -> Scope:
         return out(f"scope file broken: {sf.reason}", "broken")
     if not link.ssid:
         return out("no Wi-Fi")
+    elsewhere = [d for d in link.default_devs if d != iface]
+    if elsewhere:
+        return out(f"default route via {elsewhere[0]}")
     nets = [n for n in sf.networks if n.ssid == link.ssid]
     if not nets:
         return out(f"{link.ssid} not in scope list")
@@ -161,6 +186,7 @@ class ScopeClient:
 
     def fetch(self) -> Scope:
         try:
-            return check(load_scope(self._cfg.scope_file), current_link(self._cfg.scope_iface, self._run))
+            iface = self._cfg.scope_iface
+            return check(load_scope(self._cfg.scope_file), current_link(iface, self._run), iface)
         except Exception as e:  # noqa: BLE001 - fail closed, never raise into the poller
             return Scope(False, None, (), None, f"scope check failed: {type(e).__name__}")

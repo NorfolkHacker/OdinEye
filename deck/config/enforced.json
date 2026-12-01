@@ -11,6 +11,9 @@
   "wifi_auto_ap_fallback": false,
   "wardriving_enabled": false,
 
+  "_comment_ethernet": "Phase 4a: Ragnar scans wlan0 only, never a docked Ethernet link (the UI scope check also refuses while the default route leaves through another interface).",
+  "ethernet_scan_enabled": false,
+
   "_comment_safety": "Phase 4a: Ragnar always boots paused (only the Runar-Deck UI resumes it, and only in scope) and never runs brute-force or file-stealing actions.",
   "manual_mode": true,
   "enable_attacks": false

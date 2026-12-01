@@ -1,5 +1,5 @@
 {
-  "_comment": "Copy to ~/runar-deck/scope.json and list ONLY networks you own or have written permission to test. Ragnar can be resumed only while wlan0 is on one of these SSIDs AND has an IPv4 address inside one of that SSID's CIDRs.",
+  "_comment": "Copy to ~/runar-deck/scope.json and list ONLY networks you own or have written permission to test. Ragnar can be resumed only while wlan0 is on one of these SSIDs AND has an IPv4 address inside one of that SSID's CIDRs (and no default route leaves through another interface). Write each SSID exactly as `iw dev wlan0 link` shows it: non-ASCII bytes appear there as \\xNN escapes (e.g. Caf\\xc3\\xa9), so copy that text.",
   "networks": [
     {"ssid": "HomeLab", "cidrs": ["192.168.1.0/24"]}
   ]
