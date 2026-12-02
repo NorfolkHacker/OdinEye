@@ -33,6 +33,14 @@ cd ~/runar-deck/src
 
 The quadlets expect the code at exactly `~/runar-deck/src`, so don't move it.
 
+Then check the Deck has everything the install needs. This installs nothing. Every `apt-get` in this repo runs inside the Debian-based containers, never on SteamOS:
+
+```bash
+bash deck/scripts/preflight.sh
+```
+
+Every line should say `ok`. If any says `FAIL`, stop and fix that first.
+
 ## 2. Check the USB Wi-Fi adapter
 
 Plug in the AC1L, then:

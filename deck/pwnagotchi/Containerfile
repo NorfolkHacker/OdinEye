@@ -12,7 +12,7 @@ ARG BETTERCAP_REF=16a9918685025642a9920aee9c8f1fd48f40cd32
 ARG PWN_REF=d32dbbc4875f6f2648edc1c51fe7937bb3666bf7
 
 # ── bettercap (jayofelony fork, pcapng branch: what pwnagotchi images ship) ──
-FROM golang:1.25-bookworm AS bettercap
+FROM docker.io/library/golang:1.25-bookworm AS bettercap
 ARG BETTERCAP_REF
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpcap-dev libusb-1.0-0-dev libnetfilter-queue-dev \
@@ -22,7 +22,7 @@ RUN git clone https://github.com/jayofelony/bettercap.git /src \
     && make build
 
 # ── runtime ─────────────────────────────────────────────────────────────────
-FROM python:3.11-slim-bookworm
+FROM docker.io/library/python:3.11-slim-bookworm
 ARG PWN_REF
 ENV DEBIAN_FRONTEND=noninteractive PIP_NO_CACHE_DIR=1 PYTHONUNBUFFERED=1
 

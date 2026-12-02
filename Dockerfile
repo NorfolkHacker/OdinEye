@@ -8,7 +8,7 @@
 # Run:    docker compose up -d
 # See docs/DOCKER.md for the full guide.
 
-FROM python:3.11-slim-bookworm
+FROM docker.io/library/python:3.11-slim-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive \
     RAGNAR_HEADLESS=1 \
