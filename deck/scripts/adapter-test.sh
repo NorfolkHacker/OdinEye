@@ -9,12 +9,15 @@ MON="mon0"
 [ "$(id -u)" -eq 0 ] || { echo "run with sudo"; exit 1; }
 [ -e "/sys/class/net/$IF" ] || { echo "no interface $IF"; exit 1; }
 
-missing=()
-command -v iw >/dev/null || missing+=(iw)
-command -v aireplay-ng >/dev/null || missing+=(aircrack-ng)
-if [ ${#missing[@]} -gt 0 ]; then
-  echo "== installing: ${missing[*]}"
-  apt-get install -y "${missing[@]}" || exit 1
+command -v iw >/dev/null || { echo "iw not found (it ships with SteamOS; on other distros install iw)"; exit 1; }
+# SteamOS's system is read-only and has no apt, so never install on the host.
+# If aireplay-ng isn't here, run the injection test in a throwaway Debian container.
+if command -v aireplay-ng >/dev/null; then
+  INJECT=host
+elif command -v podman >/dev/null; then
+  INJECT=podman
+else
+  INJECT=none
 fi
 
 PHY=$(basename "$(readlink -f /sys/class/net/$IF/phy80211)")
@@ -52,10 +55,22 @@ else
 fi
 iw dev "$MON" info | grep -E 'type|channel'
 
-echo "== injection test on ch 1, 6, 11 (sends probe/test frames only, no deauth)"
-for ch in 1 6 11; do
+INJECT_LOOP='for ch in 1 6 11; do
   iw dev "$MON" set channel "$ch" 2>/dev/null
   echo "-- channel $ch"
-  timeout 40 aireplay-ng --test "$MON" 2>&1 | grep -E 'Injection|Found|%|No Answer|working' | head -8
-done
+  timeout 40 aireplay-ng --test "$MON" 2>&1 | grep -E "Injection|Found|%|No Answer|working" | head -8
+done'
+
+echo "== injection test on ch 1, 6, 11 (sends probe/test frames only, no deauth)"
+case "$INJECT" in
+  host)
+    MON="$MON" bash -c "$INJECT_LOOP" ;;
+  podman)
+    echo "(aircrack-ng not on the host: running it in a temporary debian container, first run downloads ~100 MB)"
+    podman run --rm --net=host --privileged -e MON="$MON" docker.io/library/debian:bookworm-slim \
+      bash -c "apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends aircrack-ng iw >/dev/null && $INJECT_LOOP" \
+      || echo "INJECTION: container run failed (monitor mode result above still counts)" ;;
+  *)
+    echo "INJECTION: skipped (no aireplay-ng and no podman). Monitor mode passing is enough to carry on." ;;
+esac
 echo "== done. Paste everything above back to Claude."

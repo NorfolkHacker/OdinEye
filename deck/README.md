@@ -43,7 +43,7 @@ iw dev         # note its interface name (wlx… or wlan1)
 sudo bash deck/scripts/adapter-test.sh <that-interface>
 ```
 
-The script tests monitor mode, then injection. If it says `aircrack-ng` is missing, the injection half can't run on SteamOS's read-only system. Monitor mode passing is enough to carry on.
+The script tests monitor mode, then injection. SteamOS doesn't ship `aircrack-ng` and its system is read-only, so the script runs the injection test in a temporary Debian container (podman pulls about 100 MB the first time) and leaves the host untouched. Monitor mode passing is enough to carry on.
 
 ## 3. Ragnar (container)
 
