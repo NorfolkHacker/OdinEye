@@ -41,6 +41,12 @@ bash deck/scripts/preflight.sh
 
 Every line should say `ok`. If any says `FAIL`, stop and fix that first.
 
+SteamOS's `/var` partition is only a few hundred MB, and that's where podman keeps images by default. The builds need about 10 GB, so move podman's storage to `/home` once. This wipes the old `/var` storage, which only holds the partial download for now:
+
+```bash
+sudo bash deck/scripts/podman-storage.sh
+```
+
 ## 2. Check the USB Wi-Fi adapter
 
 Plug in the AC1L, then:
@@ -56,7 +62,7 @@ The script tests monitor mode, then injection. SteamOS doesn't ship `aircrack-ng
 ## 3. Ragnar (container)
 
 ```bash
-sudo podman build -t localhost/ragnar:deck -f Dockerfile .
+sudo env TMPDIR=/home/runar-containers/tmp podman build -t localhost/ragnar:deck -f Dockerfile .
 mkdir -p ~/runar-deck/ragnar/{data,config,certs}
 sudo mkdir -p /etc/containers/systemd
 sudo cp deck/quadlets/ragnar.container /etc/containers/systemd/
@@ -69,7 +75,7 @@ Check it at <http://localhost:8000>. It only listens on the Deck itself, and it 
 ## 4. Pwnagotchi (container, starts when the adapter is plugged in)
 
 ```bash
-sudo podman build -t localhost/pwnagotchi:deck deck/pwnagotchi
+sudo env TMPDIR=/home/runar-containers/tmp podman build -t localhost/pwnagotchi:deck deck/pwnagotchi
 mkdir -p ~/runar-deck/pwnagotchi
 sudo cp deck/quadlets/pwnagotchi.container /etc/containers/systemd/
 sudo cp deck/host/99-runar-pwnagotchi.rules /etc/udev/rules.d/
@@ -122,8 +128,8 @@ Work through the **Check** items for Phases 1–3 and the **4a on-Deck checks** 
 
 ```bash
 cd ~/runar-deck/src && git pull
-sudo podman build -t localhost/ragnar:deck -f Dockerfile .
-sudo podman build -t localhost/pwnagotchi:deck deck/pwnagotchi
+sudo env TMPDIR=/home/runar-containers/tmp podman build -t localhost/ragnar:deck -f Dockerfile .
+sudo env TMPDIR=/home/runar-containers/tmp podman build -t localhost/pwnagotchi:deck deck/pwnagotchi
 sudo cp deck/quadlets/*.container /etc/containers/systemd/ && sudo systemctl daemon-reload
 sudo systemctl restart ragnar
 deck/ui/install-ui.sh

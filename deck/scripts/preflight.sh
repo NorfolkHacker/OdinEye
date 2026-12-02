@@ -25,6 +25,13 @@ if command -v podman >/dev/null; then
     [ -e "$g" ] && gen="$g" && break
   done
   [ -n "$gen" ] && ok "quadlet ($gen)" || bad "quadlet generator not found (needs podman 4.4+)"
+  # Rootful storage: on SteamOS /var is tiny, so images must live on /home.
+  gr=$(sed -n 's/^graphroot *= *"\(.*\)"/\1/p' /etc/containers/storage.conf 2>/dev/null | head -1)
+  gr=${gr:-/var/lib/containers/storage}
+  d=$gr; while [ ! -d "$d" ]; do d=$(dirname "$d"); done
+  free=$(df -Pk "$d" | awk 'NR==2{print int($4/1048576)}')
+  if [ "$free" -ge 10 ]; then ok "image storage $gr (${free}G free)"
+  else bad "image storage $gr has ${free}G free (need ~10G): run sudo bash deck/scripts/podman-storage.sh"; fi
 fi
 
 echo "== python"
