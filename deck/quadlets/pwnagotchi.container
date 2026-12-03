@@ -11,6 +11,8 @@ Description=Pwnagotchi (Runar-Deck, USB adapter)
 
 [Container]
 Image=localhost/pwnagotchi:deck
+# Local build only: never try to pull it from a registry.
+Pull=never
 ContainerName=pwnagotchi
 Network=host
 # Narrow to NET_ADMIN/NET_RAW + devices once it is proven to work (PLAN §4).

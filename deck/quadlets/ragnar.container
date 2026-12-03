@@ -11,6 +11,8 @@ After=network-online.target
 
 [Container]
 Image=localhost/ragnar:deck
+# Local build only: never try to pull it from a registry.
+Pull=never
 ContainerName=ragnar
 Network=host
 AddCapability=NET_ADMIN NET_RAW
