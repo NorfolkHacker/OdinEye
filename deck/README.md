@@ -124,6 +124,16 @@ Switch to **Game Mode** and launch **Runar-Deck**. The controls:
 
 Work through the **Check** items for Phases 1–3 and the **4a on-Deck checks** in `deck/docs/PLAN.md`.
 
+## After a reboot or a SteamOS update
+
+Everything should come back on its own: Ragnar starts at boot, and pwnagotchi starts when the adapter is plugged in. To check, and repair anything a SteamOS update reset:
+
+```bash
+bash ~/runar-deck/src/deck/scripts/bringup.sh
+```
+
+Run it as `deck`, without `sudo`. It asks for your password once, fixes only what's missing (storage, images, quadlets, udev rule, UI), starts the services and checks they answer. After a `git pull`, add `--rebuild` to rebuild both images.
+
 ## Updating
 
 ```bash
