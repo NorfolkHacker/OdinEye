@@ -29,8 +29,6 @@ def test_real_clients_against_fakes(servers):
     assert r.level == 7 and r.automation_enabled
     assert rc.pause().ok
     assert rc.fetch().automation_enabled is False
-    rc.want_screen = True
-    assert rc.fetch().screen_png.startswith(b"\x89PNG")
     p = pc.fetch()
     assert p.face_png.startswith(b"\x89PNG") and p.ap_count == 3 and p.recon_running
     assert p.allowlist == ("MyLabAP",) and p.handshake_count == 4

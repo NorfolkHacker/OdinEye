@@ -28,7 +28,7 @@ def face_png():
 
 
 def base_vm(**kw):
-    ragnar = replace(parse_status(samples.RAGNAR_STATUS), screen_png=face_png())
+    ragnar = parse_status(samples.RAGNAR_STATUS)
     pwn = PwnState(face_png=face_png(), ap_count=23, recon_running=True, handshake_count=4,
                    latest_handshake="Lab_aabbcc000005.pcap", latest_handshake_age=125.0,
                    handshakes=samples.HANDSHAKES, allowlist=())

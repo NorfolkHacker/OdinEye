@@ -30,7 +30,6 @@ class RagnarState:
     level: int
     wifi_connected: bool
     current_ssid: str
-    screen_png: Optional[bytes] = None
 
 
 @dataclass(frozen=True)

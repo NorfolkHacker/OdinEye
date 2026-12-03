@@ -23,7 +23,6 @@ Out of scope here: Ragnar's `scope.json` scope lock, low-battery throttling and 
 | Emergency stop | **Stops, never deletes.** Ragnar orchestrator stop → bettercap `wifi.recon off` → `systemctl stop pwnagotchi.service` | Ragnar's `/api/kill` erases `ragnar.db`, `data/` and the repo, with no login needed. **The UI never calls `/api/kill`** and the client has no method for it |
 | Look | Green/purple neon (palette in §5) | The user's usual look |
 | Character | The Norfolk Hacker avatar as pixel art: hooded, silver robot face plate, single purple cyclops eye | User's choice. Replaces Ragnar's viking in this UI only. Ragnar's own frames are untouched |
-| Ragnar `screen.png` | Not the main panel. Available as the **raw** view, recoloured | It is a monochrome e-paper image and clashes with the colour UI |
 | Scope banner | Pwn side shows real state (`PASSIVE`, or `SCOPED: n targets` from `main.allowlist`). Ragnar side shows amber `UNSCOPED` until Phase 4 | The Ragnar scope lock does not exist yet. Don't pretend otherwise |
 
 ## 3. Backends the UI talks to
@@ -33,7 +32,6 @@ All are on `127.0.0.1` (host network). The UI runs as user `deck`.
 | Source | Endpoint | Used for |
 |---|---|---|
 | Ragnar | `GET :8000/api/status` | `ragnar_status` (current action), `ragnar_says`, `orchestrator_status`, `automation_enabled`, `target_count`, `port_count`, `vulnerability_count`, `credential_count`, `data_count`, `level`, `wifi_connected`, `current_ssid` |
-| Ragnar | `GET :8000/screen.png` | Raw view only |
 | Ragnar | `POST :8000/api/automation/orchestrator/stop` / `…/start` | Pause / resume (A button, emergency stop) |
 | Ragnar | `POST :8000/api/manual/scan/network` with body `{}` | Manual scan (Y). Ragnar detects the local CIDR itself |
 | Pwnagotchi | `GET :8080/ui` | Face PNG (1-bit, recoloured) |
@@ -63,7 +61,7 @@ Each unit has one job and can be tested on its own.
 | `inhibit.py` | Starts/stops a `systemd-inhibit … sleep infinity` child process | `Inhibitor.set(active: bool)` |
 | `input.py` | SDL controller + keyboard events → intents. Select-hold timer (3.0 s) with progress 0–1 | `InputMapper.feed(event, now)`, `.hold_progress(now)`, yields `Intent` |
 | `sprites.py` | Loads sprite sheets, recolours 1-bit PNGs (black → bg, white → neon), nearest-neighbour scaling, glow | pure functions over `pygame.Surface` |
-| `views.py` | Pure drawing: `draw_split`, `draw_ragnar`, `draw_pwn`, `draw_loot`, `draw_raw`, `draw_bar`, `draw_toasts`, `draw_stopped_banner`, `draw_menu` | `(surface, model, now) -> None` |
+| `views.py` | Pure drawing: `draw_split`, `draw_ragnar`, `draw_pwn`, `draw_loot`, `draw_bar`, `draw_toasts`, `draw_stopped_banner`, `draw_menu` | `(surface, model, now) -> None` |
 | `app.py` | Main loop at 30 fps: read pollers → build view model → handle intents → draw. Owns the view index, menu and toasts | `main()` |
 | `art/make_sprites.py` | Generates the avatar sprite sheets and the Steam grid/hero art from code (no hand-drawn files) | script → `art/out/*.png` |
 | `dev/fake_backends.py` | Fake :8000/:8080/:8081 from JSON/PNG fixtures, with switches to simulate down, slow or 401 | `python -m runar_ui.dev.fake_backends` |
@@ -96,7 +94,7 @@ Each unit has one job and can be tested on its own.
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Other views:** Ragnar full-screen (bigger cyborg, all stats) · Pwn full-screen · Loot (credential/data counts, the latest 20 handshake files) · Raw (Ragnar `screen.png` recoloured and scaled).
+**Other views:** Ragnar full-screen (bigger cyborg, all stats) · Pwn full-screen · Loot (credential/data counts, the latest 20 handshake files).
 
 **Bottom bar:** controller hints that change with state (⏸/▶), the scope banner, battery % from `/sys/class/power_supply/BAT1/capacity` (first `BAT*` found; hidden if there is none), and the two status lights (green live, amber stale, red offline).
 
@@ -106,7 +104,7 @@ Each unit has one job and can be tested on its own.
 |---|---|---|
 | A | `TOGGLE_RAGNAR` | orchestrator stop if automation is on, otherwise start |
 | B | `TOGGLE_PWN` | bettercap `wifi.recon off` if it's running, otherwise `on` |
-| X | `NEXT_VIEW` | split → Ragnar → Pwn → loot → raw → split |
+| X | `NEXT_VIEW` | split → Ragnar → Pwn → loot → split |
 | L1 / R1 | `PREV_VIEW` / `NEXT_VIEW` | |
 | Y | `SCAN` | Ragnar manual network scan |
 | Start | `MENU` | menu: Resume all (only while STOPPED) · Open Ragnar dashboard (`xdg-open http://127.0.0.1:8000`) · Restart pwnagotchi · Quit |

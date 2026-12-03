@@ -250,7 +250,6 @@ class App:
         self.stop_futures = [f for f in self.stop_futures if not f.done()]
         self.toasts = [t for t in self.toasts if t[2] > now]
         self._check_menu()
-        self.ragnar.want_screen = self.view == "raw"
 
         rs, ps = self.ragnar_poller.latest(), self.pwn_poller.latest()
         r_alive = self._fresh(rs, now) is not Freshness.OFFLINE

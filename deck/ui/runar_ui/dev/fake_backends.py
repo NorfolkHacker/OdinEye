@@ -109,8 +109,7 @@ def start_servers(state, ports=(18000, 18080, 18081), ragnar=True, pwn=True, rag
     if ragnar:
         status = (lambda: (401, b'{"error":"Authentication required"}', JSON)) if ragnar_401 else \
                  (lambda: (200, json.dumps(state.ragnar_status()).encode(), JSON))
-        get_r = {"/api/status": status,
-                 "/screen.png": lambda: (200, _png(["RAGNAR  LVL 7", "ᚱ ᚨ ᚷ"], big=40), PNG)}
+        get_r = {"/api/status": status}
         post_r = {"/api/automation/orchestrator/stop": set_auto(False, "Automation disabled - orchestrator sleeping"),
                   "/api/automation/orchestrator/start": set_auto(True, "Automation enabled - orchestrator awake"),
                   "/api/manual/scan/network": lambda _b: ok("scan started")}

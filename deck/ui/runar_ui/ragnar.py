@@ -19,7 +19,7 @@ def _int(v) -> int:
         return 0
 
 
-def parse_status(j: dict, screen=None) -> RagnarState:
+def parse_status(j: dict) -> RagnarState:
     return RagnarState(
         status=str(j.get("ragnar_status") or ""),
         says=str(j.get("ragnar_says") or ""),
@@ -32,7 +32,6 @@ def parse_status(j: dict, screen=None) -> RagnarState:
         level=_int(j.get("level")),
         wifi_connected=bool(j.get("wifi_connected")),
         current_ssid=str(j.get("current_ssid") or ""),
-        screen_png=screen,
     )
 
 
@@ -42,7 +41,6 @@ class RagnarClient:
         self.timeout = cfg.http_timeout
         self.action_timeout = cfg.action_timeout
         self.http = http
-        self.want_screen = False
         port = urlparse(self.base).port
         self._where = f"(:{port})" if port else f"({self.base})"
 
@@ -61,14 +59,7 @@ class RagnarClient:
             raise FetchError("Ragnar sent bad JSON") from None
         if not isinstance(j, dict):
             raise FetchError("Ragnar sent bad JSON")
-        screen = None
-        if self.want_screen:
-            try:
-                s = self.http.get(self.base + "/screen.png", timeout=self.timeout)
-                screen = s.content if s.status_code == 200 else None
-            except requests.RequestException:
-                screen = None
-        return parse_status(j, screen)
+        return parse_status(j)
 
     def pause(self) -> ActionResult:
         return self._post("/api/automation/orchestrator/stop", "pause")

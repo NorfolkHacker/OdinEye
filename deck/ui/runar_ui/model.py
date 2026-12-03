@@ -7,7 +7,7 @@ from .freshness import Freshness
 from .scope import Scope
 from .snapshot import PwnState, RagnarState
 
-VIEWS = ("split", "ragnar", "pwn", "loot", "raw")
+VIEWS = ("split", "ragnar", "pwn", "loot")
 
 
 @dataclass

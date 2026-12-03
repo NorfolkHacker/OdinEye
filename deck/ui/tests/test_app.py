@@ -25,7 +25,6 @@ class FakePoller:
 class Rec:
     def __init__(self):
         self.calls = []
-        self.want_screen = False
 
     def __getattr__(self, name):
         def m():
@@ -73,18 +72,16 @@ def test_b_and_y():
     assert pwn.calls == ["recon_on"] and rag.calls == ["scan"]
 
 
-def test_views_cycle_and_raw_wants_screen():
-    app, rag, *_ = make()
+def test_views_cycle():
+    app, *_ = make()
     assert app.view == "split"
-    for _ in range(4):
+    for _ in range(3):
         app.handle(Intent.NEXT_VIEW, 100.0)
-    assert app.view == "raw"
-    app.update(100.0)
-    assert rag.want_screen is True
+    assert app.view == "loot"
     app.handle(Intent.NEXT_VIEW, 100.0)
     assert app.view == "split"
     app.handle(Intent.PREV_VIEW, 100.0)
-    assert app.view == "raw"
+    assert app.view == "loot"
 
 
 def test_emergency_stop_then_resume_from_menu():

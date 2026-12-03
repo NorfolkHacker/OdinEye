@@ -11,7 +11,7 @@ from .freshness import Freshness
 W, H = 1280, 800
 TITLE_H = 48
 BAR_Y = 712
-VIEW_TITLES = {"split": "SPLIT", "ragnar": "RAGNAR", "pwn": "PWNAGOTCHI", "loot": "LOOT", "raw": "RAW SCREEN"}
+VIEW_TITLES = {"split": "SPLIT", "ragnar": "RAGNAR", "pwn": "PWNAGOTCHI", "loot": "LOOT"}
 FRESH_COLOR = {Freshness.LIVE: P["green"], Freshness.STALE: P["amber"], Freshness.OFFLINE: P["red"]}
 
 
@@ -231,19 +231,6 @@ def draw_loot(surf, vm, assets):
         text(surf, assets, n, (right.x + 24, right.y + 56 + i * 28), 18, P["text"])
 
 
-def draw_raw(surf, vm, assets):
-    area = pygame.Rect(16, 60, 1248, 640)
-    panel(surf, assets, area, "RAGNAR screen.png (raw)", P["muted"])
-    png = vm.ragnar.screen_png if vm.ragnar else None
-    img = assets.recolored(png, P["green"], P["panel"]) if png else None
-    if img is not None:
-        inner = area.inflate(-48, -96)
-        fitted = sprites.fit_nearest(img, inner.w, inner.h)
-        surf.blit(fitted, fitted.get_rect(center=inner.center))
-    else:
-        text(surf, assets, "waiting for screen.png ...", area.center, 22, P["muted"], "center")
-
-
 # ---- chrome and overlays -----------------------------------------------
 
 def draw_title(surf, vm, assets):
@@ -347,10 +334,8 @@ def draw_frame(surface, vm, assets, now):
         draw_ragnar_panel(surface, pygame.Rect(16, 60, 1248, 640), vm, assets, now, big=True)
     elif vm.view == "pwn":
         draw_pwn_panel(surface, pygame.Rect(16, 60, 1248, 640), vm, assets, big=True)
-    elif vm.view == "loot":
-        draw_loot(surface, vm, assets)
     else:
-        draw_raw(surface, vm, assets)
+        draw_loot(surface, vm, assets)
     draw_bar(surface, vm, assets)
     if vm.stopped:
         draw_stopped_banner(surface, vm, assets)

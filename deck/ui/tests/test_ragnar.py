@@ -24,7 +24,6 @@ def test_parse_status_full():
     assert (s.target_count, s.port_count, s.vulnerability_count) == (12, 48, 3)
     assert (s.credential_count, s.data_count, s.level) == (0, 0, 7)
     assert s.current_ssid == "HomeLab" and s.wifi_connected is True
-    assert s.screen_png is None
 
 
 def test_parse_status_tolerates_missing_and_junk():
@@ -32,27 +31,12 @@ def test_parse_status_tolerates_missing_and_junk():
     assert s.status == "" and s.target_count == 0 and s.automation_enabled is False
 
 
-def test_fetch_ok_without_screen():
+def test_fetch_ok():
     http = FakeHttp().on("GET", B + "/api/status", FakeResp(200, samples.RAGNAR_STATUS))
     s = client(http).fetch()
     assert s.level == 7
     assert [c[1] for c in http.calls] == [B + "/api/status"]
     assert http.calls[0][2]["timeout"] == 2.0
-
-
-def test_fetch_with_screen():
-    http = (FakeHttp().on("GET", B + "/api/status", FakeResp(200, samples.RAGNAR_STATUS))
-            .on("GET", B + "/screen.png", FakeResp(200, content=b"PNGDATA")))
-    c = client(http)
-    c.want_screen = True
-    assert c.fetch().screen_png == b"PNGDATA"
-
-
-def test_fetch_screen_failure_is_not_fatal():
-    http = FakeHttp().on("GET", B + "/api/status", FakeResp(200, samples.RAGNAR_STATUS))
-    c = client(http)
-    c.want_screen = True
-    assert c.fetch().screen_png is None
 
 
 @pytest.mark.parametrize("resp,msg", [
