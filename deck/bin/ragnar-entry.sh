@@ -29,4 +29,13 @@ os.replace(tmp, config_path)
 print(f"[deck] enforced {len(enforced)} settings: {', '.join(sorted(enforced))}")
 PY
 
+# No NetworkManager in here (and no access to the Deck's): a stub nmcli that
+# reports it down, so Ragnar falls back to read-only `iw`. /usr/local/bin is on
+# sudo's secure_path too, which Ragnar's many `sudo nmcli` calls go through.
+command -v nmcli >/dev/null || install -m 755 /opt/deck/bin/nm-stub/nmcli /usr/local/bin/nmcli
+
+# Deck theme for the dashboard (container copy only). Cosmetic: never block startup.
+python3 /opt/deck/bin/ragnar-theme.py /opt/ragnar/web /opt/deck/ui/runar_ui/art/out/icon.png \
+    || echo "[deck] theme not applied, starting with Ragnar's own look" >&2
+
 exec /opt/ragnar/docker/entrypoint.sh "$@"
