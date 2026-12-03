@@ -11,6 +11,11 @@ fails the image build instead of shipping a silently unpatched pwnagotchi.
      allowlist set, only listed SSIDs / BSSIDs / OUIs are interacted with.
      Deauth and associate are forced off when the allowlist is empty, so the
      unit is passive unless someone has written down what is in scope.
+4.   Never touch the host. Upstream assumes it owns a Pi: set_name() rewrites
+     /etc/hostname and reboots when main.name differs from the hostname (it
+     always does on the Deck), and reboot/restart/shutdown run shutdown/halt.
+     In this privileged container they only end the pwnagotchi process, and
+     entrypoint.sh exits so systemd restarts the container.
 """
 import sys
 from pathlib import Path
@@ -95,4 +100,61 @@ patch(
     "                    continue\n"
     "                elif not _deck_in_scope(allowlist, ap):\n"
     "                    continue\n",
+)
+
+# 4. never rename, reboot or halt the host
+patch(
+    "__init__.py",
+    "_cpu_stats = {}\n",
+    '''_cpu_stats = {}
+
+
+def _deck_exit(what, mode=None):
+    """Runar-Deck: end this process instead of rebooting/halting the host."""
+    import os
+    logging.warning("[deck] %s%s requested: exiting pwnagotchi only (the container restarts)",
+                    what, "" if mode is None else " (%s)" % mode)
+    logging.shutdown()
+    os._exit(0)
+''',
+)
+patch(
+    "__init__.py",
+    "    current = name()\n    if new_name != current:\n        global _name\n",
+    "    global _name\n"
+    "    # Runar-Deck: use the name in memory; never rewrite the host's hostname.\n"
+    "    _name = new_name\n"
+    "    return\n"
+    "    current = name()\n    if new_name != current:\n",
+)
+for sig, call in (
+    ("def shutdown():\n", '    _deck_exit("shutdown")\n'),
+    ("def restart(mode, restart_bettercap=True):\n", '    _deck_exit("restart", mode)\n'),
+    ("def reboot(mode=None):\n", '    _deck_exit("reboot", mode)\n'),
+):
+    patch("__init__.py", sig, sig + call)
+patch(
+    "bluetooth/__init__.py",
+    '            subprocess.run(["systemctl", "reboot"], timeout=10)\n',
+    '            self.logger.warning("[deck] host reboot skipped (Runar-Deck container)")\n',
+)
+
+# 5. identity keys without pwngrid (the image ships a no-op pwngrid stub, so
+#    upstream's `pwngrid -generate -keys` writes nothing), and retry instead of
+#    carrying on with no keys when loading fails.
+patch(
+    "identity.py",
+    '                subprocess.run(["pwngrid", "-generate", "-keys", self.path], check=True)\n',
+    "                # Runar-Deck: pwngrid is a stub here; make the keypair with pycryptodome.\n"
+    "                key = RSA.generate(2048)\n"
+    "                with open(os.open(self.priv_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'wb') as fp:\n"
+    "                    fp.write(key.export_key('PEM'))\n"
+    "                with open(self.pub_path, 'wb') as fp:\n"
+    "                    fp.write(key.publickey().export_key('PEM'))\n",
+)
+patch(
+    "identity.py",
+    "                    os.remove(self.pub_path)\n                except:\n                    pass\n",
+    "                    os.remove(self.pub_path)\n                except:\n                    pass\n"
+    "                continue\n",
 )

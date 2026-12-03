@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runar-Deck pwnagotchi container: pick the USB adapter, bring up mon0, run
-# bettercap (API on 127.0.0.1:8081), then pwnagotchi (face on 127.0.0.1:8080).
+# bettercap (API on 127.0.0.1:8091), then pwnagotchi (face on 127.0.0.1:8090).
 # On stop, mon0 is removed and the adapter handed back.
 set -uo pipefail
 
@@ -57,7 +57,7 @@ bettercap -no-colors -caplet deck-pwnagotchi -iface mon0 \
 BCAP_PID=$!
 
 for _ in $(seq 60); do
-    curl -fs -u pwnagotchi:pwnagotchi http://127.0.0.1:8081/api/session >/dev/null && break
+    curl -fs -u pwnagotchi:pwnagotchi http://127.0.0.1:8091/api/session >/dev/null && break
     kill -0 "$BCAP_PID" 2>/dev/null || { log "FATAL: bettercap exited, see log/bettercap.log"; exit 1; }
     sleep 1
 done

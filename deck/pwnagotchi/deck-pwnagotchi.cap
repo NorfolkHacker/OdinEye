@@ -7,7 +7,8 @@
 set events.stream.output /etc/pwnagotchi/log/bettercap-session.log
 
 set api.rest.address 127.0.0.1
-set api.rest.port 8081
+# Not 8081: SteamOS's steam-web-debug-portforward owns *:8081.
+set api.rest.port 8091
 set api.rest.username pwnagotchi
 set api.rest.password pwnagotchi
 set api.rest.websocket true

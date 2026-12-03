@@ -1,4 +1,4 @@
-"""Pwnagotchi side: face PNG (:8080/ui), bettercap REST (:8081), files on the host,
+"""Pwnagotchi side: face PNG (:8090/ui), bettercap REST (:8091), files on the host,
 and systemctl for pwnagotchi.service (allowed for 'deck' by the polkit rule)."""
 import glob
 import os

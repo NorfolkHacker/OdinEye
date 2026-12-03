@@ -121,7 +121,7 @@ Written 2026-11-30 in `deck/pwnagotchi/`, `deck/quadlets/pwnagotchi.container` a
 - [x] udev rule `deck/host/99-runar-pwnagotchi.rules`: plugging in the AC1L (`0bda:b812`) starts the service. On unplug, bettercap dies, the container exits, and the restart finds no adapter and stops.
   - If a second USB Wi-Fi stick is plugged in too, set `PWN_STA_IF` in the quadlet, because auto-detect takes the first USB adapter.
 - [ ] **Check on the Deck:** `sudo podman build -t localhost/pwnagotchi:deck deck/pwnagotchi`, install the quadlet + udev rule, plug in the AC1L. Then:
-  - the face is up on `127.0.0.1:8080`, and `ss -ltnp` shows 8080/8081 on 127.0.0.1 only
+  - the face is up on `127.0.0.1:8090`, and `ss -ltnp` shows 8090/8091 on 127.0.0.1 only
   - with `scope.toml` listing **your own** test AP, it captures that AP's handshake
   - `wlan0`, Ragnar and Steam carry on undisturbed
   - unplugging returns the service to inactive

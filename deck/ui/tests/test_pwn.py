@@ -10,8 +10,8 @@ from runar_ui.dev import samples
 from runar_ui.pwn import PwnClient, list_handshakes, read_allowlist, usb_wifi_present
 from runar_ui.snapshot import FetchError
 
-P = "http://127.0.0.1:8080"
-BC = "http://127.0.0.1:8081"
+P = "http://127.0.0.1:8090"
+BC = "http://127.0.0.1:8091"
 
 
 def make_sys_net(tmp_path, usb: bool):

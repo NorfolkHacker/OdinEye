@@ -83,7 +83,7 @@ sudo udevadm control --reload
 sudo systemctl daemon-reload
 ```
 
-Unplug the AC1L, then plug it back in. `systemctl status pwnagotchi` should show it running, with its face at <http://127.0.0.1:8080>.
+Unplug the AC1L, then plug it back in. `systemctl status pwnagotchi` should show it running, with its face at <http://127.0.0.1:8090>.
 
 To let it attack your own test AP, create `~/runar-deck/pwnagotchi/conf.d/scope.toml`. The example is at the top of `deck/pwnagotchi/config.toml`.
 

@@ -9,8 +9,8 @@ from runar_ui.snapshot import EMPTY, ActionResult, Snapshot
 def test_config_defaults_are_loopback():
     c = load({})
     assert c.ragnar_url == "http://127.0.0.1:8000"
-    assert c.pwn_url == "http://127.0.0.1:8080"
-    assert c.bettercap_url == "http://127.0.0.1:8081"
+    assert c.pwn_url == "http://127.0.0.1:8090"
+    assert c.bettercap_url == "http://127.0.0.1:8091"
     assert c.pwn_dir == "/home/deck/runar-deck/pwnagotchi"
     assert (c.width, c.height, c.fps) == (1280, 800, 30)
     assert c.hold_seconds == 3.0

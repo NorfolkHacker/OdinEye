@@ -47,7 +47,8 @@ enabled = false
 [ui.web]
 enabled = true
 address = "127.0.0.1"
-port = 8080
+# Not 8080: Steam's CEF debugger uses it, and SteamOS proxies *:8081 to it.
+port = 8090
 auth = false
 
 [ui.font]
@@ -55,6 +56,8 @@ name = "DejaVuSansMono"
 
 [bettercap]
 handshakes = "/etc/pwnagotchi/handshakes"
+# Must match api.rest.port in deck-pwnagotchi.cap
+port = 8091
 
 # tmpfs/zram mounts need a real init; the container writes straight to the volume
 [fs.memory]

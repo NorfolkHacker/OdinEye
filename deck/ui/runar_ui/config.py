@@ -21,8 +21,8 @@ PALETTE = {
 @dataclass(frozen=True)
 class Config:
     ragnar_url: str = "http://127.0.0.1:8000"
-    pwn_url: str = "http://127.0.0.1:8080"
-    bettercap_url: str = "http://127.0.0.1:8081"
+    pwn_url: str = "http://127.0.0.1:8090"
+    bettercap_url: str = "http://127.0.0.1:8091"
     bettercap_user: str = "pwnagotchi"
     bettercap_pass: str = "pwnagotchi"
     pwn_dir: str = "/home/deck/runar-deck/pwnagotchi"
