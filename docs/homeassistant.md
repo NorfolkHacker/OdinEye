@@ -100,7 +100,7 @@ entities:
 ## Install (HACS — recommended)
 
 1. In Home Assistant, open **HACS → ⋮ (top right) → Custom repositories**.
-2. Add `https://github.com/PierreGode/Ragnar` with category **Integration**.
+2. Add `https://github.com/NorfolkHacker/ragnar-deck` with category **Integration**.
 3. Install **Ragnar**, then **restart Home Assistant**.
 4. Go to **Settings → Devices & Services → Add Integration** and search for
    **Ragnar**.
@@ -401,7 +401,7 @@ interval** (default 30 s, range 5–3600 s).
 
 ## Related
 
-- [RuSense / sensing](../README.md) — the WiFi-CSI sensing backend the presence
+- [RuSense / sensing](../RAGNAR.md) — the WiFi-CSI sensing backend the presence
   and vitals data comes from.
 - [Watchtower](watchtower.md) — the unified alert feed behind the security
   entities.

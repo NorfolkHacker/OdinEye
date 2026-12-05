@@ -1,7 +1,7 @@
 # Credits & Attribution
 
 Ragnar is supported by people's work. This file records, in more detail than the
-[README credits table](../README.md#-credits--attribution), the people whose research and
+[README credits table](../RAGNAR.md#-credits--attribution), the people whose research and
 engineering make Ragnar possible.
 
 ## Solarflere — the CVE research behind the passive detection suite

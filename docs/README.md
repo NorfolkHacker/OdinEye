@@ -1,6 +1,6 @@
 # Ragnar Documentation
 
-The full guides behind the [main README](../README.md). Start here if you'd rather
+The full guides behind the [main README](../RAGNAR.md). Start here if you'd rather
 browse than search.
 
 ## Getting started

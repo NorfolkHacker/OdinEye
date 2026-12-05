@@ -17,7 +17,7 @@ bathrooms and bedrooms, server rooms, warehouses, and after-hours premises**.
 > through walls carries the same privacy responsibilities as any surveillance system —
 > use it lawfully and disclose it where required.
 
-← Back to the [Ragnar README](../README.md).
+← Back to the [Ragnar README](../RAGNAR.md).
 
 ---
 
@@ -458,8 +458,8 @@ fork). Full credit and thanks to the RuView project.
 
 - Source project: **[github.com/ruvnet/ruview](https://github.com/ruvnet/ruview)** (ruvnet)
 - Fork Ragnar vendors bins from: [github.com/PierreGode/RuView](https://github.com/PierreGode/RuView)
-- This integration lives in Ragnar: see the [README](../README.md).
+- This integration lives in Ragnar: see the [README](../RAGNAR.md).
 
 ---
 
-← Back to the [Ragnar README](../README.md).
+← Back to the [Ragnar README](../RAGNAR.md).

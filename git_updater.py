@@ -66,7 +66,7 @@ LOCK_STALE_SECONDS = 120
 DISK_HARD_FLOOR = 60 * 1024 * 1024
 DISK_WARN_FLOOR = 250 * 1024 * 1024
 
-DEFAULT_REMOTE_URL = 'https://github.com/PierreGode/Ragnar.git'
+DEFAULT_REMOTE_URL = 'https://github.com/NorfolkHacker/ragnar-deck.git'
 FALLBACK_BRANCHES = ('main', 'master')
 
 # Stash and merge commits need an author; the service runs as root, which

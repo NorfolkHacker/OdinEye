@@ -35,7 +35,7 @@ container up for you (auto-selecting port 8010 if a native install already holds
 
 
 ```bash
-git clone https://github.com/PierreGode/Ragnar.git
+git clone https://github.com/NorfolkHacker/ragnar-deck.git
 cd Ragnar
 docker compose up -d --build
 ```
@@ -185,7 +185,7 @@ are unavailable (or need extra host wiring) under Docker:
   gracefully (logged, non-fatal); interface *viewing* and scanning still work.
 
 For the full hardware experience (e-Paper HAT, radios, GPS), use the native
-installer described in the main [README](../README.md).
+installer described in the main [README](../RAGNAR.md).
 
 ## Hardware passthrough (advanced, native Linux only)
 

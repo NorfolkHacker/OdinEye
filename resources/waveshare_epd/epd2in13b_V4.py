@@ -2,7 +2,7 @@
 # * | File        :	  epd2in13b_V4.py
 # * | Author      :   Waveshare team | ChrisPHL
 # * | Function    :   Electronic paper driver
-# * | Info        :   Mixed from https://github.com/waveshareteam/e-Paper/blob/master/RaspberryPi_JetsonNano/python/lib/waveshare_epd/epd2in13b_V4.py and https://github.com/PierreGode/Ragnar/blob/main/resources/waveshare_epd/epd2in13_V4.py
+# * | Info        :   Mixed from https://github.com/waveshareteam/e-Paper/blob/master/RaspberryPi_JetsonNano/python/lib/waveshare_epd/epd2in13b_V4.py and https://github.com/NorfolkHacker/ragnar-deck/blob/main/resources/waveshare_epd/epd2in13_V4.py
 # *----------------
 # * | This version:   V1.0
 # * | Date        :   2022-04-21

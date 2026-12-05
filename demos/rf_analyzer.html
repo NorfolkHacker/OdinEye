@@ -1505,7 +1505,7 @@
     });
     body.innerHTML=groups.map(function(g){ return '<h4>'+esc(g.name)+'</h4><dl>'+g.items.map(function(it){
       return '<dt>'+esc(it[0])+'</dt><dd>'+esc(it[1])+'</dd>'; }).join('')+'</dl>'; }).join('')
-      +'<p style="color:var(--muted);font-size:12px;margin:10px 0 2px">Long selections are analysed over their busiest 2 seconds, and one heavy analysis runs at a time — the panel says so when that happens. Full reference: <a href="https://github.com/PierreGode/Ragnar/blob/main/docs/rf-waterfall.md#signal-analyzer-on-box-sigmf-analysis" target="_blank" rel="noopener">docs/rf-waterfall.md</a>.</p>';
+      +'<p style="color:var(--muted);font-size:12px;margin:10px 0 2px">Long selections are analysed over their busiest 2 seconds, and one heavy analysis runs at a time — the panel says so when that happens. Full reference: <a href="https://github.com/NorfolkHacker/ragnar-deck/blob/main/docs/rf-waterfall.md#signal-analyzer-on-box-sigmf-analysis" target="_blank" rel="noopener">docs/rf-waterfall.md</a>.</p>';
   })();
   // ================= Spectrum Survey (whole-capture workspace) =================
   S.svSort={key:'peak_db',dir:-1};
