@@ -87,6 +87,15 @@ Unplug the AC1L, then plug it back in. `systemctl status pwnagotchi` should show
 
 To let it attack your own test AP, create `~/runar-deck/pwnagotchi/conf.d/scope.toml`. The example is at the top of `deck/pwnagotchi/config.toml`.
 
+**If the adapter resets.** The AC1L sometimes drops off the USB bus and reconnects (the kernel log shows `rtw88_8822bu ... usb write 1 fail, status: -71`). That deletes `mon0`. The container notices within about 10 s, logs `mon0 disappeared (adapter reset or unplugged); restarting`, and exits. systemd restarts it 15 s later with a new `mon0`. Until then, B in the UI fails with `module wifi is not running`. If it doesn't come back by itself (for example, on an image built before this check was added), use Start → Restart pwnagotchi or `sudo systemctl restart pwnagotchi`. Check with `ip -br link show mon0` and `journalctl -u pwnagotchi -n 20`. If it happens often, move the adapter to another port or reseat it.
+
+After changing anything in `deck/pwnagotchi/`, rebuild the image and restart:
+
+```bash
+sudo env TMPDIR=/home/runar-containers/tmp podman build -t localhost/pwnagotchi:deck deck/pwnagotchi
+sudo systemctl restart pwnagotchi
+```
+
 ## 5. Scope: which networks Ragnar may work on
 
 ```bash

@@ -140,7 +140,14 @@ class PwnClient:
         if not isinstance(j, dict):
             j = {}
         ok = r.status_code < 400 and j.get("success", True) is not False
-        msg = "done" if ok else (j.get("msg") or f"HTTP {r.status_code}")
+        if ok:
+            msg = "done"
+        else:
+            # bettercap often answers errors in plain text, e.g. "module wifi is not running"
+            text = (getattr(r, "text", "") or "").strip().splitlines()
+            msg = j.get("msg") or (text[0][:80] if text else f"HTTP {r.status_code}")
+            if "not running" in msg or "mon0" in msg:
+                msg += " (adapter reset? use Start > Restart pwnagotchi)"
         return ActionResult(ok, f"Pwn recon {verb}: {msg}")
 
     def stop_service(self) -> ActionResult:

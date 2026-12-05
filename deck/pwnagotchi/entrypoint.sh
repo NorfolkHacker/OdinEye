@@ -39,10 +39,11 @@ mkdir -p /etc/pwnagotchi/{conf.d,custom_plugins,handshakes,log}
 cp /opt/deck/config.toml /etc/pwnagotchi/config.toml
 
 # ── run ─────────────────────────────────────────────────────────────────────
-BCAP_PID=""; PWN_PID=""
+BCAP_PID=""; PWN_PID=""; WATCH_PID=""
 cleanup() {
     trap - TERM INT EXIT
     log "stopping"
+    [ -n "$WATCH_PID" ] && kill "$WATCH_PID" 2>/dev/null
     [ -n "$PWN_PID" ] && kill "$PWN_PID" 2>/dev/null
     [ -n "$BCAP_PID" ] && kill "$BCAP_PID" 2>/dev/null
     wait 2>/dev/null
@@ -66,7 +67,32 @@ log "bettercap API up"
 pwnagotchi "$@" &
 PWN_PID=$!
 
-# Exit (and let systemd restart us) as soon as either process dies.
-wait -n "$BCAP_PID" "$PWN_PID"
+# Watchdog: if the adapter drops off the USB bus and re-enumerates (rtw88 does
+# this, "usb write ... status: -71"), the kernel deletes mon0 with the old phy
+# and bettercap is left with nothing to capture on: every wifi.* command then
+# fails with HTTP 400. Exit so systemd (Restart=on-failure) restarts us; the
+# fresh start re-detects the adapter and recreates mon0. If the adapter is gone
+# for good, the restart finds none and exits cleanly.
+MON_IF="${MON_IF:-mon0}"
+WATCH_EVERY="${PWN_WATCH_EVERY:-5}"
+(
+    misses=0
+    while sleep "$WATCH_EVERY"; do
+        if [ -e "/sys/class/net/$MON_IF" ]; then
+            misses=0
+        else
+            misses=$((misses + 1))
+            # Two checks in a row, so a brief blip while it is being set up is ignored.
+            if [ "$misses" -ge 2 ]; then
+                log "$MON_IF disappeared (adapter reset or unplugged); restarting"
+                exit 3
+            fi
+        fi
+    done
+) &
+WATCH_PID=$!
+
+# Exit (and let systemd restart us) as soon as either process dies, or mon0 goes.
+wait -n "$BCAP_PID" "$PWN_PID" "$WATCH_PID"
 log "a child exited ($?)"
 exit 1
