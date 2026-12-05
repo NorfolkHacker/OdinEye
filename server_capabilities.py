@@ -30,6 +30,7 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime
 
 from logger import Logger
+from tool_locator import find_tool
 
 logger = Logger(name="server_capabilities", level=logging.INFO)
 
@@ -275,10 +276,8 @@ class ServerCapabilities:
     @classmethod
     def _tool_present(cls, tool_name):
         """True if `tool_name` is on PATH or in a common bin dir."""
-        if shutil.which(tool_name):
-            return True
-        return any(os.path.exists(os.path.join(d, tool_name))
-                   for d in cls._TOOL_BIN_DIRS)
+        # Also covers Flatpak exports, ~/.local/bin and GitHub clones.
+        return find_tool(tool_name) is not None
 
     def _check_tool_availability(self):
         """Check which security tools are available"""

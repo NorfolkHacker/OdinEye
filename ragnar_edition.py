@@ -105,6 +105,11 @@ _NEXMON_PACKAGES = ("brcmfmac-nexmon-dkms", "firmware-nexmon")
 
 _cache = None
 
+try:
+    from tool_locator import find_tool as _find
+except Exception:  # keep this module dependency-free if imported elsewhere
+    _find = shutil.which
+
 
 def _read_kv(path):
     data = {}
@@ -154,7 +159,7 @@ def _dpkg_installed(pkg):
 def _detect_tools():
     found = []
     for binary, label, category in _TOOL_CATALOG:
-        path = shutil.which(binary)
+        path = _find(binary)
         if path:
             found.append({"bin": binary, "name": label,
                           "category": category, "path": path})
