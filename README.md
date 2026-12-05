@@ -13,6 +13,8 @@ OdinEye used to be called Runar-Deck. Folders, services and code still use the `
 - **Pwnagotchi** in a second container. It starts when the USB Wi-Fi adapter is plugged in, and its face is at <http://127.0.0.1:8090>.
 - **OdinEye**, a gamepad UI added to Steam. It pauses and resumes both, runs scans, and has an emergency stop (hold Select for 3 s).
 - **Scope lock.** Ragnar can only be resumed on the networks listed in `scope.json`. If the Deck leaves them, the UI pauses Ragnar within a couple of seconds.
+- **Web scanners.** Nikto and sqlmap are built into the Ragnar image. ZAP runs from its Flatpak on the Deck, and Ragnar drives it.
+- **Console mode.** `odineye stop` turns the Deck back into a plain games console until you run `odineye start`.
 
 The Deck's own Wi-Fi card is never put into monitor mode. Pwnagotchi uses the external adapter only.
 
@@ -41,11 +43,25 @@ After a reboot, a SteamOS update or a `git pull`, run this as `deck` (no `sudo`)
 bash ~/runar-deck/src/deck/scripts/bringup.sh            # add --rebuild after a git pull
 ```
 
+To switch OdinEye off and use the Deck as a plain console, and back again:
+
+```bash
+odineye stop        # add --game to also switch to Game Mode
+odineye start
+odineye status
+```
+
+If something is broken and `bringup.sh` can't fix it, rebuild from clean. It backs up your data first:
+
+```bash
+bash ~/runar-deck/src/deck/scripts/rebuild.sh            # --help for the options, including --restore
+```
+
 ## Docs
 
 | | |
 |---|---|
-| [deck/README.md](deck/README.md) | Install guide, controls, updating, removing |
+| [deck/README.md](deck/README.md) | Install guide, controls, web scanners, console mode, recovery, updating, removing |
 | [deck/docs/PLAN.md](deck/docs/PLAN.md) | Plan, on-Deck checks and what's next |
 | [deck/docs/2026-12-01-deck-ui-design.md](deck/docs/2026-12-01-deck-ui-design.md) | Game Mode UI design |
 | [deck/docs/2026-12-01-deck-safety-design.md](deck/docs/2026-12-01-deck-safety-design.md) | Scope lock and emergency stop design |

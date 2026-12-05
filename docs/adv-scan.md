@@ -118,6 +118,12 @@ Notes:
 
 ## Installation
 
+> **Docker / Steam Deck:** the container image already includes Nikto and SQLMap,
+> so skip the installer below. ZAP isn't in the image: point the container at a ZAP
+> daemon with [Remote ZAP](#remote-zap-offload-to-another-host). On the Steam Deck
+> (OdinEye) that's set up for you from the ZAP Flatpak, see
+> [deck/README.md](../deck/README.md).
+
 Fresh installs with 8GB+ RAM get the advanced tools automatically. For an existing
 install, run the advanced-tools installer:
 
