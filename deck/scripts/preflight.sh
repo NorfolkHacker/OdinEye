@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runar-Deck preflight: check the host (SteamOS / Arch) has what the install needs.
+# OdinEye preflight: check the host (SteamOS / Arch) has what the install needs.
 # Installs nothing and changes nothing. Usage: bash deck/scripts/preflight.sh
 # Everything Debian-specific (apt-get) happens inside the containers, never here.
 set -u

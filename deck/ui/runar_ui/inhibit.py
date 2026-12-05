@@ -5,7 +5,7 @@ import signal
 import subprocess
 
 INHIBIT_ARGV = [
-    "systemd-inhibit", "--what=sleep:idle", "--who=Runar-Deck",
+    "systemd-inhibit", "--what=sleep:idle", "--who=OdinEye",
     "--why=Ragnar/Pwnagotchi active", "--mode=block", "sleep", "infinity",
 ]
 

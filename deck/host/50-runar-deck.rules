@@ -1,4 +1,4 @@
-// Runar-Deck: let the 'deck' user start/stop/restart pwnagotchi.service, and
+// OdinEye: let the 'deck' user start/stop/restart pwnagotchi.service, and
 // nothing else, so the Game Mode UI's emergency stop works without a password.
 // Installed to /etc/polkit-1/rules.d/ by deck/ui/install-ui.sh.
 polkit.addRule(function (action, subject) {

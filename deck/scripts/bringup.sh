@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runar-Deck: check everything is in place and running, and repair what isn't.
+# OdinEye: check everything is in place and running, and repair what isn't.
 # Safe to run any time: after a reboot, after a SteamOS update (which can reset
 # /etc), or after a git pull. Only does what is missing or out of date.
 #
@@ -129,7 +129,7 @@ fi
 
 echo
 if [ "$HEALTHY" -eq 1 ]; then
-  echo "Runar-Deck is up. Launch Runar-Deck from Game Mode."
+  echo "OdinEye is up. Launch OdinEye from Game Mode."
 else
   echo "Something didn't come up: check the WARN lines above, and paste them to Claude."
   exit 1

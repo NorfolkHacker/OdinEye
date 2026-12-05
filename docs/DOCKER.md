@@ -35,7 +35,7 @@ container up for you (auto-selecting port 8010 if a native install already holds
 
 
 ```bash
-git clone https://github.com/NorfolkHacker/ragnar-deck.git
+git clone https://github.com/NorfolkHacker/OdinEye.git
 cd Ragnar
 docker compose up -d --build
 ```

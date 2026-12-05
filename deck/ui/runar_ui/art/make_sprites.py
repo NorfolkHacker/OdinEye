@@ -1,4 +1,4 @@
-"""Generate the Runar-Deck cyborg sprite sheets and Steam library art.
+"""Generate the OdinEye cyborg sprite sheets and Steam library art.
 
 The character is the Norfolk Hacker avatar: hooded, silver robot face plate,
 single purple cyclops eye, green circuit trim. Everything is drawn from code
@@ -161,13 +161,13 @@ def make_art(out_dir):
 
     cap = _synthwave(600, 900)
     cap.blit(_cyborg(480), (60, 120))
-    t = _title("RUNAR-DECK", 72)
+    t = _title("ODINEYE", 72)
     cap.blit(t, t.get_rect(center=(300, 720)))
     save(cap, "capsule.png")
 
     head = _synthwave(920, 430)
     head.blit(_cyborg(320), (40, 55))
-    t = _title("RUNAR-DECK", 80)
+    t = _title("ODINEYE", 80)
     head.blit(t, t.get_rect(midleft=(390, 215)))
     save(head, "header.png")
 
@@ -176,7 +176,7 @@ def make_art(out_dir):
     save(hero, "hero.png")
 
     logo = pygame.Surface((800, 200), pygame.SRCALPHA)
-    t = _title("RUNAR-DECK", 110)
+    t = _title("ODINEYE", 110)
     logo.blit(t, t.get_rect(center=(400, 100)))
     save(logo, "logo.png")
 

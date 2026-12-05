@@ -1,11 +1,11 @@
-# Runar-Deck: Ragnar, headless, in rootful podman on SteamOS.
+# OdinEye: Ragnar, headless, in rootful podman on SteamOS.
 # Installed to /etc/containers/systemd/ragnar.container (survives SteamOS updates).
 # Build the image first, from the repo root:
 #   sudo podman build -t localhost/ragnar:deck -f Dockerfile .
 # then: sudo systemctl daemon-reload && sudo systemctl start ragnar
 
 [Unit]
-Description=Ragnar (Runar-Deck, headless)
+Description=Ragnar (OdinEye, headless)
 Wants=network-online.target
 After=network-online.target
 

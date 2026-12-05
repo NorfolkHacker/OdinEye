@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "runar-ui"
 version = "0.1.0"
-description = "Runar-Deck Game Mode UI: Ragnar + Pwnagotchi on the Steam Deck"
+description = "OdinEye Game Mode UI: Ragnar + Pwnagotchi on the Steam Deck"
 requires-python = ">=3.11"
 dependencies = ["pygame-ce>=2.5", "requests>=2.28"]
 

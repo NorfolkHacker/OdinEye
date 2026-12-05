@@ -1,4 +1,4 @@
-# Runar-Deck: install on the Steam Deck
+# OdinEye: install on the Steam Deck
 
 Ragnar and a Pwnagotchi on a Steam Deck OLED (SteamOS), with a controller UI in Game Mode.
 
@@ -27,7 +27,7 @@ podman --version && git --version && iw --version
 
 ```bash
 mkdir -p ~/runar-deck
-git clone https://github.com/NorfolkHacker/ragnar-deck.git ~/runar-deck/src
+git clone https://github.com/NorfolkHacker/OdinEye.git ~/runar-deck/src
 cd ~/runar-deck/src
 ```
 
@@ -104,12 +104,12 @@ deck/ui/install-ui.sh
 
 The script:
 - creates a Python venv in `~/runar-deck/ui-venv`;
-- adds **Runar-Deck** to Steam with its own library art;
+- adds **OdinEye** to Steam with its own library art;
 - installs a small polkit rule (it asks for sudo) so the UI can stop and start pwnagotchi.
 
 Restart Steam if the art doesn't show, then run `deck/ui/install-ui.sh --art`.
 
-Switch to **Game Mode** and launch **Runar-Deck**. The controls:
+Switch to **Game Mode** and launch **OdinEye**. The controls:
 
 | Button | Does |
 |---|---|

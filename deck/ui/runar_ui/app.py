@@ -1,4 +1,4 @@
-"""Runar-Deck main loop: pollers -> view model -> draw; controller -> intents -> actions.
+"""OdinEye main loop: pollers -> view model -> draw; controller -> intents -> actions.
 Actions run on a one-thread executor so a slow backend never freezes the UI.
 The emergency stop latches on the UI thread at once and runs its steps on a
 separate stop executor, so it never waits behind a slow action."""
@@ -318,7 +318,7 @@ def main():
     if sdl_controller:
         sdl_controller.init()
     screen = pygame.display.set_mode((cfg.width, cfg.height), 0 if windowed else pygame.FULLSCREEN)
-    pygame.display.set_caption("Runar-Deck")
+    pygame.display.set_caption("OdinEye")
     pygame.mouse.set_visible(windowed)
 
     ragnar = RagnarClient(cfg)

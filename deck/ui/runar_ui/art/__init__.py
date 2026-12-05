@@ -1,1 +1,1 @@
-"""Generated art for the Runar-Deck UI."""
+"""Generated art for the OdinEye UI."""

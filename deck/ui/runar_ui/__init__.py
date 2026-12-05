@@ -1,1 +1,1 @@
-"""Runar-Deck Game Mode UI."""
+"""OdinEye Game Mode UI."""

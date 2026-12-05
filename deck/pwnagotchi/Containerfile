@@ -1,4 +1,4 @@
-# Runar-Deck: Pwnagotchi + bettercap, headless, for rootful podman on SteamOS.
+# OdinEye: Pwnagotchi + bettercap, headless, for rootful podman on SteamOS.
 #
 # Build (from the repo root):
 #   sudo podman build -t localhost/pwnagotchi:deck deck/pwnagotchi

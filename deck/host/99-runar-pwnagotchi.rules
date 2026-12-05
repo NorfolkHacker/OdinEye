@@ -1,4 +1,4 @@
-# Runar-Deck: start pwnagotchi when the monitor-mode adapter is plugged in.
+# OdinEye: start pwnagotchi when the monitor-mode adapter is plugged in.
 # Installed to /etc/udev/rules.d/. On unplug, bettercap loses mon0, the container
 # exits, and the restart finds no adapter and stops cleanly.
 #

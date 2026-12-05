@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Runar-Deck
+Name=OdinEye
 Comment=Ragnar + Pwnagotchi on the Steam Deck
 Exec=@VENV@/bin/runar-deck
 Icon=@ICON@

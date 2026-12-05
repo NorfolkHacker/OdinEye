@@ -6,7 +6,7 @@ fails the image build instead of shipping a silently unpatched pwnagotchi.
 1-2. From Ragnar's scripts/install_pwnagotchi.sh (verified there on hardware):
      authenticate the bettercap event WebSocket explicitly, and count *.pcap as
      well as *.pcapng handshakes.
-3.   Runar-Deck scope lock: `main.allowlist`. Upstream only has `whitelist`
+3.   OdinEye scope lock: `main.allowlist`. Upstream only has `whitelist`
      (networks to skip), so everything else in range is a target. With an
      allowlist set, only listed SSIDs / BSSIDs / OUIs are interacted with.
      Deauth and associate are forced off when the allowlist is empty, so the
@@ -60,7 +60,7 @@ patch(
 
 
 def _deck_apply_scope(config):
-    """Runar-Deck: no deauth/associate without an allowlist."""
+    """OdinEye: no deauth/associate without an allowlist."""
     allow = _deck_allowlist(config)
     p = config['personality']
     if allow:
@@ -110,7 +110,7 @@ patch(
 
 
 def _deck_exit(what, mode=None):
-    """Runar-Deck: end this process instead of rebooting/halting the host."""
+    """OdinEye: end this process instead of rebooting/halting the host."""
     import os
     logging.warning("[deck] %s%s requested: exiting pwnagotchi only (the container restarts)",
                     what, "" if mode is None else " (%s)" % mode)
@@ -122,7 +122,7 @@ patch(
     "__init__.py",
     "    current = name()\n    if new_name != current:\n        global _name\n",
     "    global _name\n"
-    "    # Runar-Deck: use the name in memory; never rewrite the host's hostname.\n"
+    "    # OdinEye: use the name in memory; never rewrite the host's hostname.\n"
     "    _name = new_name\n"
     "    return\n"
     "    current = name()\n    if new_name != current:\n",
@@ -136,7 +136,7 @@ for sig, call in (
 patch(
     "bluetooth/__init__.py",
     '            subprocess.run(["systemctl", "reboot"], timeout=10)\n',
-    '            self.logger.warning("[deck] host reboot skipped (Runar-Deck container)")\n',
+    '            self.logger.warning("[deck] host reboot skipped (OdinEye container)")\n',
 )
 
 # 5. identity keys without pwngrid (the image ships a no-op pwngrid stub, so
@@ -145,7 +145,7 @@ patch(
 patch(
     "identity.py",
     '                subprocess.run(["pwngrid", "-generate", "-keys", self.path], check=True)\n',
-    "                # Runar-Deck: pwngrid is a stub here; make the keypair with pycryptodome.\n"
+    "                # OdinEye: pwngrid is a stub here; make the keypair with pycryptodome.\n"
     "                key = RSA.generate(2048)\n"
     "                with open(os.open(self.priv_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'wb') as fp:\n"
     "                    fp.write(key.export_key('PEM'))\n"

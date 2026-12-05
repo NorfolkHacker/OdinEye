@@ -1,9 +1,9 @@
-"""Copy Runar-Deck's library art into Steam's grid folder for the non-Steam shortcut.
+"""Copy OdinEye's library art into Steam's grid folder for the non-Steam shortcut.
 
 Steam names grid files after the shortcut's 32-bit appid, which lives in the
 binary VDF file userdata/<user>/config/shortcuts.vdf.
 
-    python -m runar_ui.steamart --steam-root ~/.local/share/Steam --name Runar-Deck
+    python -m runar_ui.steamart --steam-root ~/.local/share/Steam --name OdinEye
 """
 import argparse
 import os
@@ -95,9 +95,9 @@ def remove_art(steam_root, name) -> list:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Install Runar-Deck Steam library art")
+    ap = argparse.ArgumentParser(description="Install OdinEye Steam library art")
     ap.add_argument("--steam-root", default=os.path.expanduser("~/.local/share/Steam"))
-    ap.add_argument("--name", default="Runar-Deck")
+    ap.add_argument("--name", default="OdinEye")
     ap.add_argument("--art-dir", default=DEFAULT_ART_DIR)
     ap.add_argument("--remove", action="store_true", help="delete the grid art instead of installing it")
     a = ap.parse_args(argv)

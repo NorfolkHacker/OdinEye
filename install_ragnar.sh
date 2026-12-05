@@ -119,7 +119,7 @@ show_progress() {
 # only means the screen stays blank, as it did before.
 SPLASH_STATE=""          # "" = not tried yet, "yes" = usable, "no" = give up
 SPLASH_DIR=""
-SPLASH_RAW="https://raw.githubusercontent.com/NorfolkHacker/ragnar-deck/main"
+SPLASH_RAW="https://raw.githubusercontent.com/NorfolkHacker/OdinEye/main"
 SPLASH_FILES="ragnar_splash.py m5ioe1.py resources/waveshare_epd/st7789v2.py resources/fonts/Viking.TTF resources/fonts/Arial.ttf resources/fonts/ArialB.TTF resources/images/status/IDLE/IDLE1.bmp"
 
 # The built-in screen exists on this board only: the menu choice says so, or
@@ -1402,7 +1402,7 @@ setup_ragnar() {
             log "WARNING" "Existing install has no .git (tarball install) — reattaching to upstream"
             echo -e "${YELLOW}Reattaching this install to the git repository (your files are kept)...${NC}"
             if git init -q Ragnar 2>/dev/null \
-               && git -C Ragnar remote add origin https://github.com/NorfolkHacker/ragnar-deck.git 2>/dev/null \
+               && git -C Ragnar remote add origin https://github.com/NorfolkHacker/OdinEye.git 2>/dev/null \
                && git -C Ragnar fetch --depth=1 origin main 2>/dev/null; then
                 # Mixed reset only: the working tree on disk is left untouched,
                 # so local edits and data files survive as ordinary changes.
@@ -1428,11 +1428,11 @@ setup_ragnar() {
         fi
         # Proceed with clone (falls back to wget tarball if git is broken)
         log "INFO" "Cloning ragnar repository"
-        if ! clone_or_download https://github.com/NorfolkHacker/ragnar-deck.git Ragnar main; then
+        if ! clone_or_download https://github.com/NorfolkHacker/OdinEye.git Ragnar main; then
             log "ERROR" "Cannot obtain Ragnar repository — installation cannot continue"
             log "ERROR" "If git crashes with 'Illegal instruction', your git binary may be"
             log "ERROR" "compiled for a newer ARM architecture. Try: sudo apt reinstall git"
-            log "ERROR" "or download manually: wget https://github.com/NorfolkHacker/ragnar-deck/archive/refs/heads/main.tar.gz"
+            log "ERROR" "or download manually: wget https://github.com/NorfolkHacker/OdinEye/archive/refs/heads/main.tar.gz"
             clean_exit 1
         fi
     fi

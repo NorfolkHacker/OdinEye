@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runar-Deck pwnagotchi container: pick the USB adapter, bring up mon0, run
+# OdinEye pwnagotchi container: pick the USB adapter, bring up mon0, run
 # bettercap (API on 127.0.0.1:8091), then pwnagotchi (face on 127.0.0.1:8090).
 # On stop, mon0 is removed and the adapter handed back.
 set -uo pipefail

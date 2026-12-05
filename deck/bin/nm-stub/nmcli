@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runar-Deck: Ragnar's container has no NetworkManager and must not control the
+# OdinEye: Ragnar's container has no NetworkManager and must not control the
 # Deck's Wi-Fi. Answer the way nmcli does when NetworkManager is down, so
 # Ragnar falls back to read-only `iw` lookups instead of crashing on a missing
 # binary. Put first on PATH by ragnar-entry.sh.

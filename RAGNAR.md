@@ -1,7 +1,7 @@
 ## Ragnar     <img width="105" height="150" alt="image" src="https://github.com/user-attachments/assets/463d32c7-f6ca-447c-b62b-f18f2429b2b2" />
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/J3J2EARPK)
-![GitHub stars](https://img.shields.io/github/stars/NorfolkHacker/ragnar-deck)
+![GitHub stars](https://img.shields.io/github/stars/NorfolkHacker/OdinEye)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=fff)
 ![Status](https://img.shields.io/badge/Status-Development-blue.svg)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -26,7 +26,7 @@ This README is a map, not a manual — each feature gets a couple of sentences a
 ## Quick Install
 
 ```bash
-wget https://raw.githubusercontent.com/NorfolkHacker/ragnar-deck/main/install_ragnar.sh
+wget https://raw.githubusercontent.com/NorfolkHacker/OdinEye/main/install_ragnar.sh
 sudo chmod +x install_ragnar.sh && sudo ./install_ragnar.sh
 # On Raspberry Pi: choose e-Paper HAT, TFT LCD, server/headless, Pineapple Pager, or Docker container.
 # On other hardware: choose server install, Pineapple Pager, or Docker container.

@@ -1,4 +1,4 @@
-# Runar-Deck Safety (Phase 4a) Implementation Plan
+# OdinEye Safety (Phase 4a) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -167,7 +167,7 @@ Replace `deck/config/enforced.json` with:
   "wifi_auto_ap_fallback": false,
   "wardriving_enabled": false,
 
-  "_comment_safety": "Phase 4a: Ragnar always boots paused (only the Runar-Deck UI resumes it, and only in scope) and never runs brute-force or file-stealing actions.",
+  "_comment_safety": "Phase 4a: Ragnar always boots paused (only the OdinEye UI resumes it, and only in scope) and never runs brute-force or file-stealing actions.",
   "manual_mode": true,
   "enable_attacks": false
 }
@@ -190,7 +190,7 @@ Restart=on-failure
 RestartSec=15
 TimeoutStartSec=300
 TimeoutStopSec=30
-# Phase 4a: never start while the Runar-Deck emergency stop is active. The UI
+# Phase 4a: never start while the OdinEye emergency stop is active. The UI
 # writes this flag on STOP and "Resume all" removes it, so neither the udev
 # hot-plug rule nor a reboot can bring pwnagotchi back while stopped.
 ExecCondition=/usr/bin/test ! -e /home/deck/.local/state/runar-deck/estop

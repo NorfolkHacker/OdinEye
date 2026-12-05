@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runar-Deck theme for Ragnar's web dashboard: black, purple and green, like
+"""OdinEye theme for Ragnar's web dashboard: black, purple and green, like
 the Game Mode UI, with the cyborg in place of the Viking icon.
 
 Run by ragnar-entry.sh on every container start, against the container's own

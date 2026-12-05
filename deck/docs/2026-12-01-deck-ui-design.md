@@ -1,11 +1,11 @@
-# Runar-Deck UI: design (Phase 3)
+# OdinEye UI: design (Phase 3)
 
 **Date:** 2026-12-01 · **Status:** implemented (laptop-tested; Deck check pending)
 **Scope:** the Game Mode front-end in `deck/ui/`. It runs on the Steam Deck host and shows Ragnar and Pwnagotchi side by side, driven by the controller.
 
 ## 1. Goal
 
-Launch "Runar-Deck" from Steam's Game Mode and get one full-screen (1280×800) app that:
+Launch "OdinEye" from Steam's Game Mode and get one full-screen (1280×800) app that:
 
 - shows **Ragnar** as a full-colour cybernetic character (the user's Norfolk Hacker avatar) in place of the 1-bit viking, animated by what Ragnar is doing, with Ragnar's stats beside it;
 - shows **Pwnagotchi's** face (recoloured) with AP and handshake counts;
@@ -84,7 +84,7 @@ Each unit has one job and can be tested on its own.
 **Split view (default):**
 
 ```
-┌──────────────────────────────── RUNAR-DECK ───────────────────── 14:32 ─┐
+┌──────────────────────────────── ODINEYE ───────────────────── 14:32 ─┐
 │ ┌─ RAGNAR ── wlan0 · <ssid> ───────┐ ┌─ PWNAGOTCHI ── mon0 ────────────┐ │
 │ │   [cyborg 320×320]  "<ragnar_says>"│ │   [face PNG, recoloured green]  │ │
 │ │ <ragnar_status>                  │ │ APs n · HS n · PASSIVE|SCOPED n │ │
@@ -144,7 +144,7 @@ Everything below runs on the Parrot laptop. No Deck or podman needed.
 - **Unit (pytest):** `animstate` (every action in `resources/images/status/`, unknown → scan, paused/offline precedence) · `freshness` boundaries · `ragnar`/`pwn` parsers against fixtures captured from real code shapes, plus errors (timeout, 401, bad JSON) · `actions` emergency stop with each step failing in turn (every step still attempted, latch set, A/B/Y blocked, resume clears it) · `input` hold timer (3.0 s fires once, early release cancels, progress values) · `inhibit` toggling with a fake process runner · allowlist reading from `config.toml` + `conf.d`.
 - **Render:** with `SDL_VIDEODRIVER=dummy`, each view is drawn from fixture models to `deck/ui/tests/out/*.png` (git-ignored) for visual review, and the tests check size and that nothing crashes.
 - **Integration:** `fake_backends.py` + the real app in a 1280×800 window on the laptop: toggle backends down and up, press every key, check toasts, the latch and the status lights.
-- **On the Deck (manual):** the PLAN.md Phase 3 check: launch from Game Mode, both animate, every button works, and the Deck stays awake (`systemd-inhibit --list` shows Runar-Deck).
+- **On the Deck (manual):** the PLAN.md Phase 3 check: launch from Game Mode, both animate, every button works, and the Deck stays awake (`systemd-inhibit --list` shows OdinEye).
 
 ## 10. File layout
 

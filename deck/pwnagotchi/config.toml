@@ -1,4 +1,4 @@
-# Runar-Deck pwnagotchi config. Copied to /etc/pwnagotchi/config.toml on every
+# OdinEye pwnagotchi config. Copied to /etc/pwnagotchi/config.toml on every
 # container start, so edits there are lost: put your own settings in
 # /etc/pwnagotchi/conf.d/*.toml (on the Deck: ~/runar-deck/pwnagotchi/conf.d/),
 # which pwnagotchi merges over this file.

@@ -1,4 +1,4 @@
-# Runar-Deck: pwnagotchi + bettercap on the USB Wi-Fi adapter.
+# OdinEye: pwnagotchi + bettercap on the USB Wi-Fi adapter.
 # Installed to /etc/containers/systemd/pwnagotchi.container.
 # Build the image first, from the repo root:
 #   sudo podman build -t localhost/pwnagotchi:deck deck/pwnagotchi
@@ -7,7 +7,7 @@
 # or by hand: sudo systemctl start pwnagotchi
 
 [Unit]
-Description=Pwnagotchi (Runar-Deck, USB adapter)
+Description=Pwnagotchi (OdinEye, USB adapter)
 
 [Container]
 Image=localhost/pwnagotchi:deck
@@ -26,7 +26,7 @@ Restart=on-failure
 RestartSec=15
 TimeoutStartSec=300
 TimeoutStopSec=30
-# Phase 4a: never start while the Runar-Deck emergency stop is active. The UI
+# Phase 4a: never start while the OdinEye emergency stop is active. The UI
 # writes this flag on STOP and "Resume all" removes it, so neither the udev
 # hot-plug rule nor a reboot can bring pwnagotchi back while stopped.
 ExecCondition=/usr/bin/test ! -e /home/deck/.local/state/runar-deck/estop

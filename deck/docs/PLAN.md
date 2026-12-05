@@ -1,4 +1,4 @@
-# Runar-Deck: build plan (v2)
+# OdinEye: build plan (v2)
 
 **Goal:** Run Ragnar (the project Morrolan/Runar was forked from) on a **Steam Deck OLED running SteamOS**, with a **Pwnagotchi** running alongside it on an external USB Wi-Fi adapter. Both creatures appear on the Deck's screen and can be driven with the controller.
 
@@ -62,7 +62,7 @@ SteamOS replaces `/usr` on every update, so nothing goes into the system itself.
 
 ```
 ┌───────────── Steam Deck OLED · SteamOS ─────────────────────────────┐
-│ Game Mode → "Runar-Deck" (non-Steam shortcut)                       │
+│ Game Mode → "OdinEye" (non-Steam shortcut)                       │
 │     └─ deck-ui (pygame/SDL2, 1280x800, gamepad)                     │
 │          ├─ Ragnar pane   ← :8000 screen.png + JSON API             │
 │          └─ Pwn pane      ← :8080 face/status API                   │
@@ -90,7 +90,7 @@ SteamOS replaces `/usr` on every update, so nothing goes into the system itself.
 ### Phase 0: Setup (an hour or two)
 - [ ] Run the §1 adapter checks and write the chipset and interface name into `notes/hardware.md`.
 - [ ] Set a sudo password (`passwd`) and check `podman --version`.
-- [ ] Fork **PierreGode/Ragnar** → `NorfolkHacker/ragnar-deck` and keep `upstream` tracking for regular merges. Deck-specific files go in a `deck/` folder so merges stay clean.
+- [ ] Fork **PierreGode/Ragnar** → `NorfolkHacker/OdinEye` and keep `upstream` tracking for regular merges. Deck-specific files go in a `deck/` folder so merges stay clean.
 - [ ] Pin interface names with a systemd `.link` file in `/etc/systemd/network/` (internal MAC → `wlan0`, USB MAC → `wlan1`).
 - [ ] Tell NetworkManager not to manage the USB adapter: a drop-in at `/etc/NetworkManager/conf.d/99-unmanaged-wlan1.conf` with `unmanaged-devices=mac:<usb-mac>`.
 
@@ -138,7 +138,7 @@ Written 2026-11-30 in `deck/pwnagotchi/`, `deck/quadlets/pwnagotchi.container` a
     - Steam Input's View button arrives as SDL BACK
     - controller hot-plug works
     - SIGTERM from Steam quits cleanly
-    - `systemd-inhibit --list` shows Runar-Deck and Steam's suspend obeys it
+    - `systemd-inhibit --list` shows OdinEye and Steam's suspend obeys it
     - B-pause (`wifi.recon off`) holds across pwnagotchi epochs
     - SteamOS Python is 3.11 or newer
 

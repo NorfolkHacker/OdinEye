@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install / remove the Runar-Deck Game Mode UI for the 'deck' user (SteamOS).
+# Install / remove the OdinEye Game Mode UI for the 'deck' user (SteamOS).
 #   deck/ui/install-ui.sh              install or update (idempotent)
 #   deck/ui/install-ui.sh --art        (re)copy Steam library art only
 #   deck/ui/install-ui.sh --uninstall  remove everything this script added
@@ -17,18 +17,26 @@ STEAM_ROOT="${STEAM_ROOT:-$HOME/.local/share/Steam}"
 # Written right after steamos-add-to-steam succeeds: Steam flushes shortcuts.vdf
 # late, so the vdf grep alone can miss the shortcut and add a duplicate on re-run.
 MARKER="$HOME/.local/share/runar-deck/added-to-steam"
+NAME=OdinEye
+# The shortcut's name before the rename. An existing shortcut keeps working
+# under it until you rename it in Steam (Properties), so no duplicate is added.
+OLD_NAME=Runar-Deck
 
 art() {
-  if "$VENV/bin/python" -m runar_ui.steamart --steam-root "$STEAM_ROOT" --name Runar-Deck; then
+  if "$VENV/bin/python" -m runar_ui.steamart --steam-root "$STEAM_ROOT" --name "$NAME"; then
     echo "Steam art installed. Restart Steam to see it."
+  elif "$VENV/bin/python" -m runar_ui.steamart --steam-root "$STEAM_ROOT" --name "$OLD_NAME"; then
+    echo "Steam art installed on your '$OLD_NAME' shortcut. In Steam, open its Properties and rename it to '$NAME'."
   else
-    echo "Steam art: Runar-Deck isn't in Steam's shortcuts yet. Restart Steam, then run: $0 --art"
+    echo "Steam art: $NAME isn't in Steam's shortcuts yet. Restart Steam, then run: $0 --art"
   fi
 }
 
 uninstall() {
   if [ -e "$VENV/bin/python" ]; then
-    "$VENV/bin/python" -m runar_ui.steamart --remove --steam-root "$STEAM_ROOT" --name Runar-Deck || true
+    for n in "$NAME" "$OLD_NAME"; do
+      "$VENV/bin/python" -m runar_ui.steamart --remove --steam-root "$STEAM_ROOT" --name "$n" || true
+    done
   fi
   rm -f "$DESKTOP" "$ICON" "$MARKER"
   if [ -e "$VENV/pyvenv.cfg" ]; then
@@ -39,7 +47,7 @@ uninstall() {
   if [ -e "$POLKIT" ] || sudo test -e "$POLKIT"; then
     sudo rm -f "$POLKIT"
   fi
-  echo "Removed. Steam keeps its own shortcut list: remove 'Runar-Deck' from the library by hand."
+  echo "Removed. Steam keeps its own shortcut list: remove '$NAME' from the library by hand."
 }
 
 install() {
@@ -60,7 +68,7 @@ install() {
   fi
 
   if command -v steamos-add-to-steam >/dev/null 2>&1; then
-    if ! grep -qa "Runar-Deck" "$STEAM_ROOT"/userdata/*/config/shortcuts.vdf 2>/dev/null && [ ! -e "$MARKER" ]; then
+    if ! grep -qa -e "$NAME" -e "$OLD_NAME" "$STEAM_ROOT"/userdata/*/config/shortcuts.vdf 2>/dev/null && [ ! -e "$MARKER" ]; then
       if steamos-add-to-steam "$DESKTOP"; then
         mkdir -p "$(dirname "$MARKER")"
         touch "$MARKER"
@@ -73,7 +81,7 @@ install() {
   else
     echo "steamos-add-to-steam not found (not SteamOS?): add $DESKTOP to Steam by hand."
   fi
-  echo "Done. Launch 'Runar-Deck' from your Steam library (Game Mode)."
+  echo "Done. Launch '$NAME' from your Steam library (Game Mode)."
 }
 
 case "${1:-}" in

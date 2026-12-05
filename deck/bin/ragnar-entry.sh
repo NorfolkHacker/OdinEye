@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runar-Deck entrypoint for the Ragnar container.
+# OdinEye entrypoint for the Ragnar container.
 # Writes the Deck's fixed settings (deck/config/enforced.json) over Ragnar's
 # config on every start, then hands off to the upstream entrypoint unchanged.
 # Ragnar's web UI can still change other settings; these ones come back on restart.

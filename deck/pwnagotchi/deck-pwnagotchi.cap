@@ -1,4 +1,4 @@
-# Runar-Deck bettercap caplet for pwnagotchi.
+# OdinEye bettercap caplet for pwnagotchi.
 # Same as jayofelony/caplets pwnagotchi-auto.cap except the REST API listens on
 # 127.0.0.1 only: the container shares the Deck's network, and the stock caplet
 # binds 0.0.0.0 with a published password, which would let anyone on the same

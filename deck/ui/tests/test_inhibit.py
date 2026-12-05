@@ -36,7 +36,7 @@ class Popen:
 
 def test_argv():
     assert INHIBIT_ARGV[:2] == ["systemd-inhibit", "--what=sleep:idle"]
-    assert "--who=Runar-Deck" in INHIBIT_ARGV
+    assert "--who=OdinEye" in INHIBIT_ARGV
     assert INHIBIT_ARGV[-2:] == ["sleep", "infinity"]
 
 

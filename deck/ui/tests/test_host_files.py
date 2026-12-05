@@ -34,7 +34,7 @@ def test_polkit_rule_is_valid_js_if_node_available():
 
 def test_desktop_template():
     d = read(os.path.join(UI, "runar-deck.desktop.in"))
-    assert "Exec=@VENV@/bin/runar-deck" in d and "Icon=@ICON@" in d and "Name=Runar-Deck" in d
+    assert "Exec=@VENV@/bin/runar-deck" in d and "Icon=@ICON@" in d and "Name=OdinEye" in d
 
 
 def test_install_script_syntax_and_modes():

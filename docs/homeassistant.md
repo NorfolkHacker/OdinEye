@@ -100,7 +100,7 @@ entities:
 ## Install (HACS — recommended)
 
 1. In Home Assistant, open **HACS → ⋮ (top right) → Custom repositories**.
-2. Add `https://github.com/NorfolkHacker/ragnar-deck` with category **Integration**.
+2. Add `https://github.com/NorfolkHacker/OdinEye` with category **Integration**.
 3. Install **Ragnar**, then **restart Home Assistant**.
 4. Go to **Settings → Devices & Services → Add Integration** and search for
    **Ragnar**.

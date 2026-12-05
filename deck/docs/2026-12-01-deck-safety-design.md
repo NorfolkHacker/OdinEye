@@ -1,4 +1,4 @@
-# Runar-Deck safety (Phase 4a): design
+# OdinEye safety (Phase 4a): design
 
 **Date:** 2026-12-01 · **Status:** implemented (laptop-tested; Deck check pending)
 **Builds on:** the Phase 3 UI (`deck/docs/2026-12-01-deck-ui-design.md`), merged at `835fe4ff`.

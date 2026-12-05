@@ -234,7 +234,7 @@ def draw_loot(surf, vm, assets):
 # ---- chrome and overlays -----------------------------------------------
 
 def draw_title(surf, vm, assets):
-    t = assets.font(28).render("RUNAR-DECK", True, P["green"])
+    t = assets.font(28).render("ODINEYE", True, P["green"])
     g = assets.glow_for("title", t, P["green"])
     r = t.get_rect(topleft=(16, 8))
     surf.blit(g, g.get_rect(center=r.center))
