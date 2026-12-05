@@ -62,6 +62,28 @@ RUN grep -viE '^(RPi\.GPIO|spidev|python-prctl|pisugar|smbus2|luma\.)' \
     && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
+# Web scanners for Adv Scan. Neither comes from apt: Debian's nikto is in
+# non-free (and years old) and its sqlmap lags upstream, so both are git clones
+# with a launcher on PATH, the same layout install_advanced_tools.sh uses.
+# Nikto's Perl modules: XML::Writer + JSON for its reports, Net::SSLeay /
+# IO::Socket::SSL so it can scan HTTPS sites. (ZAP is not in the image: on the
+# Deck it runs as a Flatpak outside the container, see deck/zap/.)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        perl \
+        libnet-ssleay-perl \
+        libio-socket-ssl-perl \
+        libjson-perl \
+        libxml-writer-perl \
+    && rm -rf /var/lib/apt/lists/* \
+    && git clone --depth 1 https://github.com/sullo/nikto.git /opt/nikto \
+    && printf '#!/bin/sh\nexec perl /opt/nikto/program/nikto.pl "$@"\n' > /usr/local/bin/nikto \
+    && chmod 755 /usr/local/bin/nikto \
+    && git clone --depth 1 https://github.com/sqlmapproject/sqlmap.git /opt/sqlmap \
+    && ln -s /opt/sqlmap/sqlmap.py /usr/local/bin/sqlmap \
+    && rm -rf /opt/nikto/.git /opt/sqlmap/.git \
+    && nikto -Version >/dev/null \
+    && python3 /opt/sqlmap/sqlmap.py --version
+
 # Application source
 COPY . /opt/ragnar
 
