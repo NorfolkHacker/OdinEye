@@ -1,0 +1,37 @@
+# OdinEye: OWASP ZAP (the Flatpak, org.zaproxy.ZAP) as a headless daemon for
+# Ragnar. Ragnar runs in a container and can't launch the Flatpak itself, but
+# it shares the Deck's network, so it drives this daemon over 127.0.0.1
+# (RAGNAR_ZAP_REMOTE_URL / RAGNAR_ZAP_REMOTE_KEY, read by ragnar-entry.sh).
+#
+# A systemd *user* unit: Flatpaks run as the deck user, not root. Installed to
+# ~/.config/systemd/user/ by deck/scripts/bringup.sh, which also writes the
+# env file with a random API key.
+
+[Unit]
+Description=OWASP ZAP daemon for Ragnar (OdinEye)
+# Only if the Flatpak is installed, and never in console mode (odineye stop).
+ConditionPathExists=/var/lib/flatpak/exports/bin/org.zaproxy.ZAP
+ConditionPathExists=!%h/.local/state/runar-deck/console
+
+[Service]
+EnvironmentFile=%h/runar-deck/ragnar/config/zap_remote.env
+ExecStart=/usr/bin/flatpak run --branch=stable org.zaproxy.ZAP -daemon \
+    -host 127.0.0.1 -port ${ODINEYE_ZAP_PORT} \
+    -config api.key=${RAGNAR_ZAP_REMOTE_KEY} \
+    -config api.addrs.addr.name=127.0.0.1 \
+    -config api.addrs.addr.regex=true \
+    -config connection.timeoutInSecs=120
+# Flatpak moves ZAP's java into its own scope, so killing this unit's process
+# leaves java running. Ask ZAP to shut down, then kill only the java carrying
+# this daemon's API key (a ZAP window you opened yourself is left alone).
+ExecStop=-/usr/bin/curl -s --max-time 10 -o /dev/null http://127.0.0.1:${ODINEYE_ZAP_PORT}/JSON/core/action/shutdown/?apikey=${RAGNAR_ZAP_REMOTE_KEY}
+ExecStop=/bin/sleep 3
+ExecStopPost=-/usr/bin/pkill -f api.key=${RAGNAR_ZAP_REMOTE_KEY}
+Restart=on-failure
+RestartSec=20
+TimeoutStopSec=30
+# ZAP is Java: keep it from crowding out a game.
+Nice=10
+
+[Install]
+WantedBy=default.target

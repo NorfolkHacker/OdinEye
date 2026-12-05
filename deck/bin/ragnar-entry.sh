@@ -34,6 +34,15 @@ PY
 # sudo's secure_path too, which Ragnar's many `sudo nmcli` calls go through.
 command -v nmcli >/dev/null || install -m 755 /opt/deck/bin/nm-stub/nmcli /usr/local/bin/nmcli
 
+# ZAP runs on the Deck as a Flatpak (deck/zap/odineye-zap.service), outside this
+# container; Ragnar drives it over 127.0.0.1 (host network). bringup.sh writes
+# the address and API key into the mounted config dir.
+ZAP_ENV=/opt/ragnar/config/zap_remote.env
+if [ -r "$ZAP_ENV" ]; then
+    set -a; . "$ZAP_ENV"; set +a
+    echo "[deck] ZAP: using the Deck's ZAP daemon at ${RAGNAR_ZAP_REMOTE_URL:-?}"
+fi
+
 # Deck theme for the dashboard (container copy only). Cosmetic: never block startup.
 python3 /opt/deck/bin/ragnar-theme.py /opt/ragnar/web /opt/deck/ui/runar_ui/art/out/icon.png \
     || echo "[deck] theme not applied, starting with Ragnar's own look" >&2
