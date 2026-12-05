@@ -21,6 +21,7 @@ import json
 import time
 import shutil
 import signal
+from tool_locator import find_tool
 import threading
 import subprocess
 import tempfile
@@ -936,15 +937,9 @@ class AdvancedVulnScanner:
                       '/sbin', '/snap/bin')
 
     def _resolve_tool(self, tool):
-        """Absolute path to `tool` via PATH, or a common bin dir, else None."""
-        path = shutil.which(tool)
-        if path:
-            return path
-        for d in self._TOOL_BIN_DIRS:
-            cand = os.path.join(d, tool)
-            if os.path.exists(cand):
-                return cand
-        return None
+        """Absolute path to `tool` via PATH, common bin dirs, Flatpak exports
+        or a GitHub clone (see tool_locator), else None."""
+        return find_tool(tool)
 
     def _detect_tools(self):
         """Detect available security tools"""
@@ -992,6 +987,8 @@ class AdvancedVulnScanner:
                 shutil.which('zap.sh'),
                 shutil.which('zap'),
                 shutil.which('zaproxy'),
+                # Flatpak (org.zaproxy.ZAP), ~/.local/bin, GitHub/tarball unpacks
+                find_tool('zap'),
             ]
 
         for zap_path in zap_paths:
@@ -3025,7 +3022,8 @@ class AdvancedVulnScanner:
         ZAP creates a .ZAP_D_LOCK file in its home directory which persists
         even after a crash or kill.  This prevents new instances from starting.
         """
-        for zap_home in ['/root/.ZAP', os.path.expanduser('~/.ZAP')]:
+        for zap_home in ['/root/.ZAP', os.path.expanduser('~/.ZAP'),
+                         os.path.expanduser('~/.var/app/org.zaproxy.ZAP/.ZAP')]:  # Flatpak
             lock_file = os.path.join(zap_home, '.ZAP_D_LOCK')
             if os.path.exists(lock_file):
                 try:

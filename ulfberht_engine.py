@@ -52,6 +52,11 @@ import uuid
 import xml.etree.ElementTree as ET
 
 try:
+    from tool_locator import find_tool as _find_tool
+except Exception:
+    _find_tool = shutil.which
+
+try:
     import ragnar_edition
 except Exception:  # pragma: no cover - defensive
     ragnar_edition = None
@@ -849,7 +854,7 @@ def _act_command(run, params):
     meta = _ALLOWED_TOOLS.get(tool)
     if not meta:
         _log(run, f"command: tool '{tool}' not allowlisted; skipped."); return
-    binpath = shutil.which(tool)
+    binpath = _find_tool(tool)
     if not binpath:
         _log(run, f"command: '{tool}' not installed; skipped."); return
     args = params.get("args", [])
