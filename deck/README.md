@@ -120,9 +120,35 @@ Switch to **Game Mode** and launch **OdinEye**. The controls:
 | Start | Menu (Resume all, Ragnar dashboard, Restart pwnagotchi, Quit) |
 | Select, held for 3 s | **Emergency stop**: pauses Ragnar, turns recon off and stops pwnagotchi. It survives a re-plug and a reboot until you choose Start → Resume all. |
 
-## 7. Checks on the Deck
+## 7. Web scanners: Nikto, sqlmap and ZAP
+
+Nikto (with HTTPS support) and sqlmap are built into the Ragnar image, so there's nothing to install. Ragnar runs in a container and can't see tools installed on SteamOS itself (Flatpaks, `~/.local/bin`, git clones), so don't install them on the Deck for Ragnar's sake.
+
+ZAP is too big for the image. Install the Flatpak on the Deck instead:
+
+```bash
+flatpak install flathub org.zaproxy.ZAP
+bash deck/scripts/bringup.sh
+```
+
+`bringup.sh` then runs ZAP headless as the user service `odineye-zap`, on `127.0.0.1:8095` with a random API key, and points Ragnar at it. The key is stored in `~/runar-deck/ragnar/config/zap_remote.env`. Check it with `systemctl --user status odineye-zap`. ZAP can use up to a quarter of the Deck's RAM, so `odineye stop` (below) shuts it down along with everything else.
+
+## 8. Checks on the Deck
 
 Work through the **Check** items for Phases 1–3 and the **4a on-Deck checks** in `deck/docs/PLAN.md`.
+
+## Back to a plain console: `odineye stop` / `odineye start`
+
+`bringup.sh` installs an `odineye` command. Run it from Konsole (or over SSH):
+
+```bash
+odineye stop          # stop Ragnar, ZAP and pwnagotchi, and keep them off
+odineye stop --game   # ... and switch to Game Mode
+odineye status        # what is running, and which mode the Deck is in
+odineye start         # bring everything back (runs bringup.sh)
+```
+
+`odineye stop` puts the Deck in **console mode**. Nothing restarts at boot, and plugging in the USB adapter doesn't wake pwnagotchi, until you run `odineye start`. It only stops things: your data, images and settings stay as they are, and the Deck's own Wi-Fi is never touched. This is separate from the UI's emergency stop, which still works the same way.
 
 ## After a reboot or a SteamOS update
 
@@ -133,6 +159,25 @@ bash ~/runar-deck/src/deck/scripts/bringup.sh
 ```
 
 Run it as `deck`, without `sudo`. It asks for your password once, fixes only what's missing (storage, images, quadlets, udev rule, UI), starts the services and checks they answer. After a `git pull`, add `--rebuild` to rebuild both images.
+
+## When something is broken: `rebuild.sh`
+
+If `bringup.sh` can't fix it, rebuild from clean:
+
+```bash
+bash ~/runar-deck/src/deck/scripts/rebuild.sh
+```
+
+It backs up your data to `~/runar-deck-backups/` (keeping the newest 5), rebuilds both images with no cache from a freshly pulled base image, reinstalls the quadlets, udev rule and UI, then runs `bringup.sh`. It builds the new images before removing the old ones, so a failed build (with no internet, say) leaves OdinEye as it was.
+
+| Option | Does |
+|---|---|
+| `--update` | `git pull` first |
+| `--reset-repo` | The code itself is broken: stashes your local changes (`git stash list`) and resets to `origin/main` |
+| `--list` | Lists the data backups |
+| `--restore FILE` | Puts a backup back. Backs up the current data first, and keeps what it replaced as `*.before-restore-*` |
+
+If even `git` can't read the repo, move `~/runar-deck/src` aside, re-clone it (step 1), and run `rebuild.sh`. Your data in `~/runar-deck/` isn't part of the repo.
 
 ## Updating
 
@@ -149,6 +194,8 @@ deck/ui/install-ui.sh
 
 ```bash
 deck/ui/install-ui.sh --uninstall
+systemctl --user disable --now odineye-zap
+rm -f ~/.config/systemd/user/odineye-zap.service ~/.local/bin/odineye
 sudo systemctl stop ragnar pwnagotchi
 sudo rm /etc/containers/systemd/{ragnar,pwnagotchi}.container /etc/udev/rules.d/99-runar-pwnagotchi.rules
 sudo systemctl daemon-reload && sudo udevadm control --reload
