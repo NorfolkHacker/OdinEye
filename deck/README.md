@@ -183,12 +183,10 @@ If even `git` can't read the repo, move `~/runar-deck/src` aside, re-clone it (s
 
 ```bash
 cd ~/runar-deck/src && git pull
-sudo env TMPDIR=/home/runar-containers/tmp podman build -t localhost/ragnar:deck -f Dockerfile .
-sudo env TMPDIR=/home/runar-containers/tmp podman build -t localhost/pwnagotchi:deck deck/pwnagotchi
-sudo cp deck/quadlets/*.container /etc/containers/systemd/ && sudo systemctl daemon-reload
-sudo systemctl restart ragnar
-deck/ui/install-ui.sh
+bash deck/scripts/bringup.sh --rebuild
 ```
+
+`bringup.sh --rebuild` rebuilds both images, reinstalls the quadlets, udev rule, ZAP service and `odineye` command if they changed (and the UI if it is missing) and restarts the services. In console mode it rebuilds but starts nothing: run `odineye start` when you want OdinEye back.
 
 ## Removing
 

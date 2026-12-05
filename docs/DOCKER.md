@@ -168,6 +168,14 @@ PUSHOVER_USER=...
 
 ---
 
+## Web scanners
+
+The image includes **Nikto** (with HTTPS support) and **SQLMap** for the Adv Scan
+tab, as well as nmap. **ZAP and Nuclei are not included.** To use ZAP, run a ZAP
+daemon outside the container and point Ragnar at it with `RAGNAR_ZAP_REMOTE_URL`
+and `RAGNAR_ZAP_REMOTE_KEY` (see [adv-scan.md](adv-scan.md#remote-zap-offload-to-another-host)).
+With host networking that daemon can sit on the same machine, on `127.0.0.1`.
+
 ## What does NOT work in a container
 
 The container is headless and hardware-agnostic. The following need physical

@@ -157,6 +157,13 @@ Written 2026-11-30 in `deck/pwnagotchi/`, `deck/quadlets/pwnagotchi.container` a
 - [ ] A slow in-flight resume can outlive the 3 s quit drain; set a quitting epoch before the quit pause.
 - [ ] Scope default-route check ignores policy routing (Tailscale/WireGuard tables).
 
+### Phase 4b: Web scanners, console mode, recovery (built 2026-12-05)
+- [x] Nikto (with HTTPS) and sqlmap built into the Ragnar image. Ragnar's container can't see tools installed on SteamOS, so they can't go on the host. *(layer test-built rootless)*
+- [x] ZAP: the `org.zaproxy.ZAP` Flatpak as the `odineye-zap` user service on 127.0.0.1:8095. Ragnar uses it via `RAGNAR_ZAP_REMOTE_URL`/`KEY`, loaded by `ragnar-entry.sh`. *(start/answer/stop tested on the Deck)*
+- [x] `odineye stop|start|status`: console mode, a flag both quadlets check with `ExecCondition`. *(tested against stubs)*
+- [x] `deck/scripts/rebuild.sh`: back up, rebuild with no cache, reinstall and start; `--update`, `--reset-repo`, `--list`, `--restore`. *(backup/restore tested against stubs)*
+- **4b on-Deck checks:** `bringup.sh --rebuild` builds Ragnar and Adv Scan shows Nikto, SQLMap and ZAP as ready; run a Nikto scan against an HTTPS target; `odineye stop`, reboot, and confirm `systemctl status ragnar` shows the condition failed and ZAP is off; plug in the AC1L and pwnagotchi stays off; `odineye start` brings everything back; `odineye stop --game` from Desktop Mode lands in Game Mode; a full `rebuild.sh` run, then `rebuild.sh --restore` with the backup it made.
+
 ### Phase 5: Upstream (ongoing)
 - [ ] Merge PierreGode/Ragnar regularly and rebuild the images.
 - [ ] Offer the generic pieces back to Ragnar as PRs: interface exclude list, a Steam Deck entry in hardware detection (`/sys/class/dmi/id/product_name` = `Galileo` for OLED, `Jupiter` for LCD), and a "concurrent mode" for the Pwnagotchi bridge on two-radio, screen-equipped hosts.
