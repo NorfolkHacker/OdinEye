@@ -29,6 +29,8 @@ PodmanArgs=--entrypoint=/opt/deck/bin/ragnar-entry.sh
 Exec=python3 headlessRagnar.py
 
 [Service]
+# Console mode (odineye stop): stay off, even across reboots, until odineye start.
+ExecCondition=/usr/bin/test ! -e /home/deck/.local/state/runar-deck/console
 Restart=on-failure
 RestartSec=10
 TimeoutStartSec=300
