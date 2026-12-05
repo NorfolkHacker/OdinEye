@@ -30,3 +30,5 @@ TimeoutStopSec=30
 # writes this flag on STOP and "Resume all" removes it, so neither the udev
 # hot-plug rule nor a reboot can bring pwnagotchi back while stopped.
 ExecCondition=/usr/bin/test ! -e /home/deck/.local/state/runar-deck/estop
+# Console mode (odineye stop): the adapter hot-plug rule can't start it either.
+ExecCondition=/usr/bin/test ! -e /home/deck/.local/state/runar-deck/console

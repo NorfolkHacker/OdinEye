@@ -13,6 +13,10 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DATA="$HOME/runar-deck"
 TMP=/home/runar-containers/tmp
 ESTOP="$HOME/.local/state/runar-deck/estop"
+CONSOLE="$HOME/.local/state/runar-deck/console"   # set by: odineye stop
+ZAP_FLATPAK=/var/lib/flatpak/exports/bin/org.zaproxy.ZAP
+ZAP_ENV="$DATA/ragnar/config/zap_remote.env"
+ZAP_PORT=8095
 ADAPTER="0bda:b812"   # the AC1L, as in deck/host/99-runar-pwnagotchi.rules
 REBUILD=0
 [ "${1:-}" = "--rebuild" ] && REBUILD=1
@@ -93,9 +97,59 @@ else
   deck/ui/install-ui.sh
 fi
 
+echo "== ZAP (Flatpak, driven by Ragnar over 127.0.0.1:$ZAP_PORT)"
+ZAP_CHANGED=0
+ZAP_EXPECTED=0
+if [ -x "$ZAP_FLATPAK" ]; then
+  if [ -s "$ZAP_ENV" ]; then
+    ok "ZAP settings present"
+  else
+    fix "writing ZAP settings with a new API key"
+    key=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+    ( umask 077
+      printf 'ODINEYE_ZAP_PORT=%s\nRAGNAR_ZAP_REMOTE_URL=http://127.0.0.1:%s\nRAGNAR_ZAP_REMOTE_KEY=%s\n' \
+        "$ZAP_PORT" "$ZAP_PORT" "$key" > "$ZAP_ENV" )
+    ZAP_CHANGED=1
+  fi
+  unit="$HOME/.config/systemd/user/odineye-zap.service"
+  if cmp -s deck/zap/odineye-zap.service "$unit"; then
+    ok "ZAP service up to date"
+  else
+    fix "installing ZAP service"
+    install -D -m 0644 deck/zap/odineye-zap.service "$unit"
+    systemctl --user daemon-reload
+    ZAP_CHANGED=1
+  fi
+  systemctl --user enable -q odineye-zap 2>/dev/null || true
+  ZAP_EXPECTED=1
+else
+  warn "ZAP Flatpak not installed: Adv Scan runs without ZAP (flatpak install flathub org.zaproxy.ZAP, then re-run)"
+fi
+
+echo "== odineye command"
+mkdir -p "$HOME/.local/bin"
+if [ "$(readlink -f "$HOME/.local/bin/odineye" 2>/dev/null)" = "$REPO/deck/scripts/odineye.sh" ]; then
+  ok "odineye in ~/.local/bin"
+else
+  fix "linking odineye into ~/.local/bin"
+  ln -sfn "$REPO/deck/scripts/odineye.sh" "$HOME/.local/bin/odineye"
+fi
+
 echo "== services"
+if [ -e "$CONSOLE" ]; then
+  warn "console mode is on (odineye stop): nothing started. Run: odineye start"
+  exit 0
+fi
+if [ "$ZAP_EXPECTED" -eq 1 ]; then
+  if [ "$ZAP_CHANGED" -eq 1 ] || ! systemctl --user is-active -q odineye-zap; then
+    fix "starting ZAP"; systemctl --user restart odineye-zap
+  else
+    ok "ZAP running"
+  fi
+fi
 # Ragnar: (re)start if it is down, or if its image was just rebuilt.
-if [[ " ${REBUILT[*]} " == *" ragnar "* ]] || ! systemctl is-active -q ragnar; then
+# Also after new ZAP settings: Ragnar reads them only when its container starts.
+if [[ " ${REBUILT[*]} " == *" ragnar "* ]] || [ "$ZAP_CHANGED" -eq 1 ] || ! systemctl is-active -q ragnar; then
   fix "starting ragnar"; sudo systemctl restart ragnar
 else
   ok "ragnar running"
@@ -115,16 +169,22 @@ fi
 echo "== health (waiting up to 90 s)"
 wait_http() {  # name url
   for _ in $(seq 45); do
-    if curl -s -o /dev/null --max-time 2 "$2"; then ok "$1 answering at $2"; return 0; fi
+    if curl -s -o /dev/null --max-time 2 "$2"; then ok "$1 answering at ${2%%\?*}"; return 0; fi
     sleep 2
   done
-  warn "$1 not answering at $2: see journalctl -u ${1%% *} -n 50"
+  local unit=${1%% *} scope=""
+  [ "$unit" = odineye-zap ] && scope="--user "
+  warn "$1 not answering on ${2%%\?*}: see journalctl ${scope}-u $unit -n 50"
   return 1
 }
 HEALTHY=1
 wait_http "ragnar dashboard" http://127.0.0.1:8000/ || HEALTHY=0
 if [ "$PWN_EXPECTED" -eq 1 ]; then
   wait_http "pwnagotchi face" http://127.0.0.1:8090/ || HEALTHY=0
+fi
+if [ "$ZAP_EXPECTED" -eq 1 ]; then
+  key=$(sed -n 's/^RAGNAR_ZAP_REMOTE_KEY=//p' "$ZAP_ENV")
+  wait_http "odineye-zap" "http://127.0.0.1:$ZAP_PORT/JSON/core/view/version/?apikey=$key" || HEALTHY=0
 fi
 
 echo
