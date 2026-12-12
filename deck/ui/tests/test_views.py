@@ -99,3 +99,19 @@ def test_scope_label_and_age():
     assert scope_label(replace(p, allowlist=("A", "B"))) == ("PWN SCOPED: 2 targets", PALETTE["purple"])
     assert scope_label(None) == ("PWN ?", PALETTE["muted"])
     assert fmt_age(None) == "" and fmt_age(5) == "5s ago" and fmt_age(125) == "2m ago" and fmt_age(7300) == "2h ago"
+
+
+def test_host_reset_note_replaces_offline_message(assets):
+    from runar_ui import views
+    seen = []
+    orig = views.text
+    views.text = lambda surf, a, msg, *rest, **kw: (seen.append(msg), orig(surf, a, msg, *rest, **kw))[1]
+    try:
+        vm = base_vm(ragnar=None, ragnar_fresh=Freshness.OFFLINE, ragnar_error="Connection refused",
+                     pwn=None, pwn_fresh=Freshness.OFFLINE, pwn_error=None, anim=Anim.OFFLINE, host_reset=True)
+        render(vm, assets, "host_reset")
+    finally:
+        views.text = orig
+    assert seen.count(views.HOST_RESET_NOTE) == 2
+    assert len(views.HOST_RESET_NOTE) <= 55  # fits a split-view panel at size 18
+    assert "Connection refused" not in seen

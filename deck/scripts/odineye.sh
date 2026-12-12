@@ -45,6 +45,10 @@ cmd_status() {
     echo "  OdinEye mode: services start at boot / on adapter plug-in"
   fi
   [ -e "$ESTOP" ] && echo "  emergency stop is ON (clear it in the UI: Start -> Resume all)"
+  if ! bash "$REPO/deck/scripts/check-host.sh" --quiet; then
+    echo "  host setup needs repair (a SteamOS update can reset /etc): odineye start"
+    sed 's/^/    - /' "$STATE/host-reset" 2>/dev/null
+  fi
   echo "== services"
   printf '  %-12s %s\n' ragnar "$(state_of ragnar)"
   printf '  %-12s %s\n' pwnagotchi "$(state_of pwnagotchi)"

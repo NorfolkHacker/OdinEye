@@ -1,0 +1,20 @@
+# OdinEye: at login, check the host setup in /etc is still there (a SteamOS
+# update can reset it) and flag it for the Game Mode UI and Desktop Mode.
+# A systemd *user* unit, because ~/.config/systemd/user survives updates and
+# /etc doesn't. Installed by deck/scripts/bringup.sh. Changes nothing in /etc.
+
+[Unit]
+Description=Check OdinEye's host setup survived SteamOS updates
+# Runs once when the user manager starts (so the flag file is fresh for the
+# Game Mode UI), and again when Desktop Mode's session starts, which is when a
+# notification can actually be shown.
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+# Exit 1 just means "needs repair", already reported: don't mark the unit failed.
+SuccessExitStatus=1
+ExecStart=/bin/bash %h/runar-deck/src/deck/scripts/check-host.sh
+
+[Install]
+WantedBy=default.target graphical-session.target

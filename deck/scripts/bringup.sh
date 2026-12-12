@@ -82,6 +82,24 @@ else
 fi
 if [ "$RELOAD" -eq 1 ]; then sudo systemctl daemon-reload; fi
 
+# The login check that spots a SteamOS update wiping the files above. It lives
+# in ~/.config/systemd/user, which survives updates, and needs no sudo.
+unit="$HOME/.config/systemd/user/odineye-check.service"
+if cmp -s deck/host/odineye-check.service "$unit"; then
+  ok "login check up to date"
+else
+  fix "installing login check (odineye-check.service)"
+  install -D -m 0644 deck/host/odineye-check.service "$unit"
+  systemctl --user daemon-reload
+  systemctl --user reenable -q odineye-check 2>/dev/null || true
+fi
+systemctl --user enable -q odineye-check 2>/dev/null || true
+if bash deck/scripts/check-host.sh --quiet; then
+  ok "host setup complete (repair notice cleared)"
+else
+  warn "host setup still incomplete: $(paste -sd ';' "$HOME/.local/state/runar-deck/host-reset" 2>/dev/null)"
+fi
+
 mkdir -p "$DATA"/ragnar/{data,config,certs} "$DATA/pwnagotchi"
 if [ -s "$DATA/scope.json" ]; then
   ok "scope.json present"

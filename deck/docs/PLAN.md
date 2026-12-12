@@ -58,7 +58,7 @@ sudo aireplay-ng --test mon0            # injection test (run in the container i
 
 ## 2. Architecture on SteamOS
 
-SteamOS replaces `/usr` on every update, so nothing goes into the system itself. Everything lives in **rootful podman** containers (podman ships with SteamOS). Their systemd quadlets go in `/etc/containers/systemd/` and data goes in `/home/deck/runar-deck/`. `/etc` and `/home` both survive updates.
+SteamOS replaces `/usr` on every update, so nothing goes into the system itself. Everything lives in **rootful podman** containers (podman ships with SteamOS). Their systemd quadlets go in `/etc/containers/systemd/` and data goes in `/home/deck/runar-deck/`. `/home` survives updates. `/etc` was meant to, but SteamOS 3.9.8 reset `/etc/containers` and `/etc/udev/rules.d`, so a login check (`odineye-check.service`, a user unit in `/home`) flags a reset and `bringup.sh` repairs it.
 
 ```
 ┌───────────── Steam Deck OLED · SteamOS ─────────────────────────────┐
