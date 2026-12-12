@@ -78,7 +78,8 @@ def install_signal_handlers(app):
 
 class App:
     def __init__(self, cfg, ragnar, ragnar_poller, pwn_poller, actions, inhibitor, executor,
-                 stop_executor, open_url=open_url_default, battery_fn=read_battery, scope_poller=None):
+                 stop_executor, open_url=open_url_default, battery_fn=read_battery, scope_poller=None,
+                 host_reset_fn=None):
         self.cfg = cfg
         self.ragnar = ragnar
         self.ragnar_poller = ragnar_poller
@@ -90,6 +91,8 @@ class App:
         self.stop_futures = []
         self.open_url = open_url
         self.battery_fn = battery_fn
+        self.host_reset_fn = host_reset_fn or (lambda: os.path.exists(cfg.host_reset_flag))
+        self._host_reset = False
         self.running = True
         self.view_index = 0
         self.menu_open = False
@@ -263,6 +266,7 @@ class App:
 
         if self._battery_at is None or now - self._battery_at > 5.0:
             self._battery = self.battery_fn()
+            self._host_reset = bool(self.host_reset_fn())
             self._battery_at = now
 
     def view_model(self, now, clock_text: str = "") -> ViewModel:
@@ -289,6 +293,7 @@ class App:
             scope=self.scope(now),
             stop_since=self.actions.since,
             menu_disabled=[MENU_RESUME] if self.menu_open and self.stop_running() else [],
+            host_reset=self._host_reset,
         )
 
 

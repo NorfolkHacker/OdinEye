@@ -136,8 +136,15 @@ def stopped_title(vm):
     return "EMERGENCY STOP: ALL STOPPED"
 
 
-def fresh_note(surf, assets, rect, fresh, error, age, offline_default):
+HOST_RESET_NOTE = "Setup reset (SteamOS update?): run bringup.sh"
+
+
+def fresh_note(surf, assets, rect, fresh, error, age, offline_default, host_reset=False):
     pos = (rect.x + 24, rect.bottom - 40)
+    if host_reset and fresh is Freshness.OFFLINE:
+        # The real cause, rather than a bare "connection refused".
+        text(surf, assets, HOST_RESET_NOTE, pos, 18, P["red"])
+        return
     if fresh is Freshness.STALE:
         text(surf, assets, f"stale: last update {int(age or 0)}s ago", pos, 18, P["amber"])
     elif fresh is Freshness.OFFLINE:
@@ -184,7 +191,8 @@ def draw_ragnar_panel(surf, rect, vm, assets, now, big):
     hint = ragnar_scope_hint(vm.scope)
     if hint:
         text(surf, assets, hint, (status_x, status_y + 124), 18, P["muted"])
-    fresh_note(surf, assets, rect, vm.ragnar_fresh, vm.ragnar_error, vm.ragnar_age, "Ragnar unreachable (:8000)")
+    fresh_note(surf, assets, rect, vm.ragnar_fresh, vm.ragnar_error, vm.ragnar_age, "Ragnar unreachable (:8000)",
+               vm.host_reset)
 
 
 def draw_pwn_panel(surf, rect, vm, assets, big):
@@ -209,7 +217,7 @@ def draw_pwn_panel(surf, rect, vm, assets, big):
         text(surf, assets, recon, (x, y + 72), 20, P["muted"])
         if p.latest_handshake:
             text(surf, assets, f"last: {p.latest_handshake}  {fmt_age(p.latest_handshake_age)}", (x, y + 104), 18, P["text"])
-    fresh_note(surf, assets, rect, vm.pwn_fresh, vm.pwn_error, vm.pwn_age, "Pwnagotchi not running")
+    fresh_note(surf, assets, rect, vm.pwn_fresh, vm.pwn_error, vm.pwn_age, "Pwnagotchi not running", vm.host_reset)
 
 
 def draw_loot(surf, vm, assets):

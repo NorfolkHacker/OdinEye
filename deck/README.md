@@ -169,6 +169,14 @@ bash ~/runar-deck/src/deck/scripts/bringup.sh
 
 Run it as `deck`, without `sudo`. It asks for your password once, fixes only what's missing (storage, images, quadlets, udev rule, UI), starts the services and checks they answer. After a `git pull`, add `--rebuild` to rebuild both images.
 
+SteamOS updates don't always keep `/etc`: 3.9.8 reset `/etc/containers` and `/etc/udev/rules.d`, and Ragnar and pwnagotchi then can't start at all. So `bringup.sh` also installs a small login check, `odineye-check.service` (a user unit, which survives updates). At every login it looks for those files and, if any are missing or out of date:
+
+- the Game Mode UI shows **"Setup reset (SteamOS update?): run bringup.sh"** in place of the usual "unreachable" note;
+- Desktop Mode shows a notification;
+- `odineye status` lists what's missing.
+
+It needs no password and changes nothing itself: run `bringup.sh` above to repair, which also clears the notice. To check by hand: `bash ~/runar-deck/src/deck/scripts/check-host.sh`.
+
 ## When something is broken: `rebuild.sh`
 
 If `bringup.sh` can't fix it, rebuild from clean:
@@ -201,8 +209,8 @@ bash deck/scripts/bringup.sh --rebuild
 
 ```bash
 deck/ui/install-ui.sh --uninstall
-systemctl --user disable --now odineye-zap
-rm -f ~/.config/systemd/user/odineye-zap.service ~/.local/bin/odineye
+systemctl --user disable --now odineye-zap odineye-check
+rm -f ~/.config/systemd/user/{odineye-zap,odineye-check}.service ~/.local/bin/odineye ~/.local/state/runar-deck/host-reset
 sudo systemctl stop ragnar pwnagotchi
 sudo rm /etc/containers/systemd/{ragnar,pwnagotchi}.container /etc/udev/rules.d/99-runar-pwnagotchi.rules
 sudo systemctl daemon-reload && sudo udevadm control --reload

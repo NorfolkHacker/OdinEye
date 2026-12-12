@@ -31,6 +31,8 @@ class Config:
     scope_iface: str = "wlan0"
     scope_interval: float = 2.0
     estop_flag: str = "/home/deck/.local/state/runar-deck/estop"
+    # Written by deck/scripts/check-host.sh at login when a SteamOS update reset /etc.
+    host_reset_flag: str = "/home/deck/.local/state/runar-deck/host-reset"
     dashboard_url: str = "http://127.0.0.1:8000"
     poll_interval: float = 1.0
     http_timeout: float = 2.0  # polling
@@ -51,6 +53,7 @@ _ENV = {
     "RUNAR_PWN_DIR": "pwn_dir",
     "RUNAR_SCOPE_FILE": "scope_file",
     "RUNAR_ESTOP_FLAG": "estop_flag",
+    "RUNAR_HOST_RESET_FLAG": "host_reset_flag",
 }
 
 

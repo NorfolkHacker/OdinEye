@@ -51,3 +51,8 @@ def test_quadlet_exec_condition_uses_the_ui_flag_path():
     assert m, "ExecCondition line missing"
     assert m.group(1) == Config().estop_flag
     assert q.index("[Service]") < m.start()
+
+
+def test_host_reset_flag_default_and_override():
+    assert Config().host_reset_flag == "/home/deck/.local/state/runar-deck/host-reset"
+    assert load({"RUNAR_HOST_RESET_FLAG": "/tmp/hr"}).host_reset_flag == "/tmp/hr"

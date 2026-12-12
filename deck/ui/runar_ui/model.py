@@ -35,3 +35,4 @@ class ViewModel:
     scope: Optional[Scope] = None
     stop_since: Optional[str] = None
     menu_disabled: list = field(default_factory=list)
+    host_reset: bool = False  # check-host.sh found the /etc setup gone: services can't start
